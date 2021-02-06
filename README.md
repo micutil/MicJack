@@ -24,11 +24,12 @@ CC BY Michio Ono (Micono Utilities)
 **(ESP32系の説明は同梱のManual.pdfの「ESP32版の簡単な説明」に簡単に書いてあります)**
 
 
-<img src="image/ESP32.jpg" height="200">  <img src="image/M5Stack.jpg" height ="200"> <img src="image/m5atom.jpg" height="200"> **M5Atom**<br/>
-<img src="image/M5StickC.jpg" height ="120"> **M5StickC** <img src="image/m5stickcplus.jpg" height ="180"> **M5StickC plus**<br/>
-<img src="image/Kbd.jpg" height ="300"><br/>
-**文字の入力は、スマホのバーチャルキーボードや, [M5StackのCardKB](https://www.switch-science.com/catalog/5689/),または [M5CardKB for MJ](https://github.com/micutil/M5CardKB_for_MJ)で入力することもできます**<br/>
-<br/>
+<img src="image/ESP32.jpg" height="200">  <img src="image/M5Stack.jpg" height ="200"> <img src="image/m5atom.jpg" height="200"> **M5Atom**
+<img src="image/M5StickC.jpg" height ="120"> **M5StickC** <img src="image/m5stickcplus.jpg" height ="180"> **M5StickC plus**
+<img src="image/Kbd.jpg" height ="300">
+**文字の入力は、スマホのバーチャルキーボードや, [M5StackのCardKB](https://www.switch-science.com/catalog/5689/),または [M5CardKB for MJ](https://github.com/micutil/M5CardKB_for_MJ)で入力することもできます**
+
+
 
 #### [TELLOについて]
 200g以下の軽量トーイドローンの [**TELLO (RYYZE社)** ](https://www.ryzerobotics.com/jp/tello) を操作コマンドに対応しています。また、IchigoJamでTELLO / TELLO EDUをコントロールできるようにした [FruitPonch (フルーツポンチ)](https://na-s.jp/FruitPunch/) の省略操作コマンドにも似せてあります。以下のようなIchigoJamを利用してTelloを操作しているページがありますので参考にして下さい。
@@ -296,6 +297,6 @@ v1.0.1b1 (2018/10/8)
 
 ## ライセンス
 
-CC BY IchigoJam http://ichigoJam.net<br>
-CC BY IchigoJam-for-Display-1.2 font http://ijutilities.micutil.com <br>
-CC BY IchigoLatte-for-Display font http://il.micutil.com<br>
+CC BY IchigoJam http://ichigoJam.net
+CC BY IchigoJam-for-Display-1.2 font http://ijutilities.micutil.com
+CC BY IchigoLatte-for-Display font http://il.micutil.com
