@@ -40,6 +40,15 @@ CC BY Michio Ono (Micono Utilities)
 
 **[更新内容]**
 
+v1.3.1 (2026/11/30)
+
+- (新規) ESP32ボード自動判別（`MJBoard.h`）に対応し、M5Stack Core / M5StickC / M5StickC Plus / M5Atom の定義を整理。
+- (更新) IchigoJam R向けの調整（v1.3.0d2 相当）を取り込み。
+- (修正) `MJ GKP` / `MJ PKP` の HTTPS 通信（`WiFiClientSecure`）が失敗する不具合を修正。
+- (修正) `MJ APL` の Wi-Fi スキャン前に既存接続を切断し、検出失敗時の処理を修正。
+- (修正) ESP32 版 `MJSave`（SPIFFS / SD 保存・読込）のファイルクローズ漏れとシリアル出力先を修正。
+- (修正) キーボード信号初期化（`initKeybord`）の演算子優先順位・タイムアウト判定、および `MJSerial` の円描画オフセットを修正。
+
 v1.3.0b1 (2020/8/2) 
 
 - (新規) SPIFFSやSDにIchigoJamのプログラムを読み書きできるようになった。
