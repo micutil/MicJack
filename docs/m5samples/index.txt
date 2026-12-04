@@ -1,0 +1,33 @@
+'=== MJ GSP SAMPLE LIST ===
+'lchika       : ボタンで L チカ（動作確認用）
+'roulette     : LED タイミングルーレット
+'jumproad     : 1ボタン・ジャンプロード
+'highlow      : 数当てハイ＆ロー（LED ヒント付き）
+'kawakudari   : M5Stack Core 川下りゲーム
+'typing       : タイピング早打ちゲーム（Kidspod 2249）
+'droptyping   : 落下文字タイピング防衛（Kidspod 2250）
+'math         : 暗算スピードチャレンジ（Kidspod 2251）
+'matrix_run   : M5Atom Matrix フルカラーランナー
+'reflex       : 1ボタン反射神経テスト
+'kaeru        : MML演奏：かえるのうた
+'kirakira     : MML演奏：きらきら星
+'merry        : MML演奏：メリーさんのひつじ
+'joy          : MML演奏：よろこびのうた
+'chocho       : MML演奏：ちょうちょ
+'turkish      : MML演奏：トルコ行進曲
+'elise        : MML演奏：エリーゼのために
+'saints       : MML演奏：聖者の行進
+'minuet       : MML演奏：メヌエット ト長調（ロング版）
+'medley       : MML演奏：きらきら星＆よろこびのうたメドレー
+'atoms3_jump  : M5AtomS3 ジャンプ避けゲーム（16×16）
+'atoms3_10sec : M5AtomS3 10秒ジャスト止めゲーム（8×8 大文字）
+'ntp          : ボタンで NTP 現在時刻を取得
+'https        : HTTPS GET 通信テスト
+'udp          : UDP パケット送信テスト
+'blescan      : 周辺 BLE デバイススキャン
+'matrix_rain  : M5Atom Matrix 5×5 レインボーカラー
+'core_demo    : M5Stack Core / Core2 / CoreS3 ハードデモ
+'stick_mon    : M5StickC / Plus / StickS3 ミニモニター
+'atoms3_cnt   : M5AtomS3 / AtomS3R ビッグカウンター
+'piano        : M5Cardputer / Adv ミニピアノ
+'USAGE: ?"MJ GSP <name>" (ex: ?"MJ GSP lchika")
