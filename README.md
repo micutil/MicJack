@@ -242,6 +242,7 @@ IchigoJam 側で `BPS 115200` を設定したあと、`?"..."` でコマンド�
 |コマンド名 |機能|
 |----------------|-------|
 | MJ APC / TJ APC / FP APC | WiFiアクセスポイントに接続（`\ ` 空白エスケープ対応） |
+| MJ APCHEX | SSID・パスワードを16進文字列（HEX）で指定してWi-Fi接続 |
 | MJ APD / TJ APD / FP APD | Wi-Fi接続を切断 | 
 | MJ APL / TJ APL / FP APL | WiFiアクセスポイントの一覧を表示 |
 | MJ APS / TJ APS / FP APS | WiFiアクセスポイントへの接続を確認 |
@@ -283,6 +284,8 @@ IchigoJam 側で `BPS 115200` を設定したあと、`?"..."` でコマンド�
 | MJ AWRT | ESP-WROOM-02でanalogWriteを実行 |
 | MJ AREAD | ESP-WROOM-02でanalogReadを実行 |
 | MJ MJVER | MicJackのバージョン番号を表示 |
+| MJ CONF | 機種名・Wi-Fi・モード・BLE・ピン設定を一覧表示 |
+| MJ RESET | 前回の起動・リセット原因（POR / BROWNOUT / WDT等）を表示 |
 | MJ SVR / MJ SVR STOP | サーバーを起動 / 停止（`http://micjack.local/` 対応、本体ボタン1.5秒長押しでも起動＋QR表示） |
 | MJ UDP START | UDPを起動 |
 | MJ UDP STOP | UDPを停止 |

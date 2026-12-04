@@ -14,6 +14,42 @@
 #include <Preferences.h>
 #include <time.h>
 #include <esp_sleep.h>
+#include <esp_system.h>
+
+static bool mj_decode_hex(const String& hex, String& out) {
+  if ((hex.length() % 2) != 0) return false;
+  out = "";
+  out.reserve(hex.length() / 2);
+  for (size_t i = 0; i < hex.length(); i += 2) {
+    auto hexval = [](char c) -> int {
+      if (c >= '0' && c <= '9') return c - '0';
+      if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+      if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+      return -1;
+    };
+    int hi = hexval(hex[i]);
+    int lo = hexval(hex[i + 1]);
+    if (hi < 0 || lo < 0) return false;
+    out += (char)((hi << 4) | lo);
+  }
+  return true;
+}
+
+static const char* mj_reset_reason_str(esp_reset_reason_t r) {
+  switch (r) {
+    case ESP_RST_POWERON:   return "POR (Power On)";
+    case ESP_RST_EXT:       return "EXT (External Pin)";
+    case ESP_RST_SW:        return "SW (Software)";
+    case ESP_RST_PANIC:     return "PANIC (Exception)";
+    case ESP_RST_INT_WDT:   return "INT_WDT (Interrupt WDT)";
+    case ESP_RST_TASK_WDT:  return "TASK_WDT (Task WDT)";
+    case ESP_RST_WDT:       return "WDT (Watchdog)";
+    case ESP_RST_DEEPSLEEP: return "DEEPSLEEP (Wakeup)";
+    case ESP_RST_BROWNOUT:  return "BROWNOUT (Low Voltage)";
+    case ESP_RST_SDIO:      return "SDIO";
+    default:                return "UNKNOWN";
+  }
+}
 #if defined(IJ_SD_CS_PIN)
 #include <SPI.h>
 #include <SD.h>
@@ -1074,6 +1110,22 @@ static void mj_handle_command(const String& cmd_raw) {
       if (g_aplist[apn].length() > 0) ssid = g_aplist[apn];
     }
     mj_connect_sta(ssid, pwd);
+  } else if (argU.startsWith("APCHEX ")) {
+    String rest = arg.substring(7);
+    rest.trim();
+    int sp = rest.indexOf(' ');
+    String hex_ssid = (sp > 0) ? rest.substring(0, sp) : rest;
+    String hex_pwd = (sp > 0) ? rest.substring(sp + 1) : "";
+    hex_ssid.trim();
+    hex_pwd.trim();
+    String ssid = "";
+    String pwd = "";
+    if (hex_ssid.length() == 0 || !mj_decode_hex(hex_ssid, ssid) ||
+        (hex_pwd.length() > 0 && !mj_decode_hex(hex_pwd, pwd))) {
+      mj_reply_comment("ERR: INVALID HEX");
+    } else {
+      mj_connect_sta(ssid, pwd);
+    }
   } else if (argU == "GETHOME") {
     mj_http_get(g_mj_home, false);
   } else if (argU.startsWith("GETHOME ")) {
@@ -1581,6 +1633,19 @@ static void mj_handle_command(const String& cmd_raw) {
     }
     mj_reply_comment("Keyboard Mode");
     mj_reply_raw("RESET\n");
+  } else if (argU == "CONF") {
+    bool conn = (WiFi.status() == WL_CONNECTED);
+    String ip = conn ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
+    String ssid = conn ? WiFi.SSID() : WiFi.softAPSSID();
+    mj_reply_comment(String("BOARD: ") + IJ_BOARD_NAME + " (MicJack 1.4.0)");
+    mj_reply_comment(String("WIFI: ") + (conn ? "CONNECTED" : "OFF/AP") + " SSID=" + ssid + " IP=" + ip);
+    mj_reply_comment(String("MODE: ") + (ij_ps2_get_mode() ? "KBD(PS2)" : "UART") + " BLE=" + (ij_ble_kbd_is_connected() ? "CONNECTED" : "OFF"));
+    char pbuf[96];
+    snprintf(pbuf, sizeof(pbuf), "PINS: TX=%d RX=%d I2C=%d/%d KBD=%d/%d LED_IN=%d",
+             IJ_UART_TX, IJ_UART_RX, IJ_I2C_SDA, IJ_I2C_SCL, IJ_KB_CLK, IJ_KB_DATA, IJ_LED_IN_PIN);
+    mj_reply_comment(String(pbuf));
+  } else if (argU == "RESET") {
+    mj_reply_comment(String("RESET: ") + mj_reset_reason_str(esp_reset_reason()));
   } else {
     mj_reply_comment("ERR: UNKNOWN MJ CMD");
   }
