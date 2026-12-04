@@ -4,7 +4,6 @@
 #include "MJBoard.h"
 
 extern bool printToSub;
-extern int spw;
 
 #ifdef ARDUINO_ESP32_MODULE
   #define mjMain  Serial2 //Default RX=GPIO16, TX=GPIO17
@@ -79,18 +78,15 @@ class MJSerial {
       mjMain.begin(115200); while (!mjMain) { ; }
     #endif
   }
-  void mjPrintDeley(int n) {
-    delay(spw*n);
-  }
   void print(String s) {//, int type=k2B) {
-    mjMain.print(s);mjPrintDeley(s.length());//if(type<k2S) mjMain.print(s);
+    mjMain.print(s);//if(type<k2S) mjMain.print(s);
     if(printToSub) mjSub.print(s);//if(type>k2M&&printToSub) mjSub.print(s);
     #ifdef ARDUINO_M5Stack_ESP32
     tft_terminal_print(s.c_str(),s.length());
     #endif
   }
   void println(String s) {//, int type=k2B) {
-    mjMain.println(s);mjPrintDeley(s.length()+1);//if(type<k2S) mjMain.println(s);
+    mjMain.println(s);//if(type<k2S) mjMain.println(s);
     if(printToSub) mjSub.println(s);//if(type>k2M&&printToSub) mjSub.println(s);
     #ifdef ARDUINO_M5Stack_ESP32
     s=s+String("\n");
@@ -98,14 +94,14 @@ class MJSerial {
     #endif
   }
   void print(char* s) {//, int type=k2B) {
-    mjMain.print(s);mjPrintDeley(strlen(s));//if(type<k2S) mjMain.print(s);
+    mjMain.print(s);//if(type<k2S) mjMain.print(s);
     if(printToSub) mjSub.print(s);//if(type>k2M&&printToSub) mjSub.print(s);
     #ifdef ARDUINO_M5Stack_ESP32
     tft_terminal_print(s,strlen(s));
     #endif
   }
   void println(char* s) {//, int type=k2B) {
-    mjMain.println(s); mjPrintDeley(strlen(s+1));//if(type<k2S) mjMain.println(s);
+    mjMain.println(s);//if(type<k2S) mjMain.println(s);
     if(printToSub) mjSub.println(s);//if(type>k2M&&printToSub) mjSub.println(s);
     #ifdef ARDUINO_M5Stack_ESP32
     char c[128];for(int i=0;i<128;i++) c[i]=0;
@@ -114,7 +110,7 @@ class MJSerial {
     #endif
   }
   void print(char s) {//, int type=k2B) {
-    mjMain.print(s); mjPrintDeley(String(s).length());//if(type<k2S) mjMain.print(s);
+    mjMain.print(s);//if(type<k2S) mjMain.print(s);
     if(printToSub) mjSub.print(s);//if(type>k2M&&printToSub) mjSub.print(s);
     #ifdef ARDUINO_M5Stack_ESP32
     String t=String(s);
@@ -122,7 +118,7 @@ class MJSerial {
     #endif 
   }
   void println(char s) {//, int type=k2B) {
-    mjMain.println(s); mjPrintDeley(String(s).length()+1);//if(type<k2S) mjMain.println(s);
+    mjMain.println(s);//if(type<k2S) mjMain.println(s);
     if(printToSub) mjSub.println(s);//if(type>k2M&&printToSub) mjSub.println(s);
     #ifdef ARDUINO_M5Stack_ESP32
     String t=String(s)+String("\n");
@@ -130,21 +126,21 @@ class MJSerial {
     #endif
   }
   void printfileinfo(const char * format, const char * filename, const char * filesize) {
-    char c[128];for(int i=0;i<128;i++) c[i]=0;
-    int n=sprintf(c, format, filename, filesize);
     //void printf(const char * format, ...) {
-    mjMain.printf(format, filename, filesize); mjPrintDeley(n);
+    mjMain.printf(format, filename, filesize);
     if(printToSub) mjSub.printf(format, filename, filesize);
     #ifdef ARDUINO_M5Stack_ESP32
+    char c[128];for(int i=0;i<128;i++) c[i]=0;
+    int n=sprintf(c, format, filename, filesize);
     tft_terminal_print(c,n);
     #endif
   }
   void println(IPAddress s) {//, int type=k2B) {
-    char c[128];for(int i=0;i<128;i++) c[i]=0;
-    int n=sprintf(c, "%d.%d.%d.%d\n",s[0],s[1],s[2],s[3]);
-    mjMain.println(s); mjPrintDeley(n);//if(type<k2S) mjMain.println(s);
+    mjMain.println(s);//if(type<k2S) mjMain.println(s);
     if(printToSub) mjSub.println(s);//if(type>k2M&&printToSub) mjSub.println(s);
     #ifdef ARDUINO_M5Stack_ESP32
+    char c[128];for(int i=0;i<128;i++) c[i]=0;
+    int n=sprintf(c, "%d.%d.%d.%d\n",s[0],s[1],s[2],s[3]);
     tft_terminal_print(c,n);
     #endif
   }
@@ -154,7 +150,7 @@ class MJSerial {
   //size_t HardwareSerial::println(val, format);
 
   void write(uint8_t s) {//, int type=k2B) {
-    mjMain.write(s); mjPrintDeley(1);//if(type<k2S) mjMain.write(s);
+    mjMain.write(s);//if(type<k2S) mjMain.write(s);
     if(printToSub) mjSub.write(s);//if(type>k2M&&printToSub) mjSub.write(s);
     //mjMain.write(s);
   }

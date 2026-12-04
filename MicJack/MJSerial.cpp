@@ -88,7 +88,7 @@ void DrawStatusLED() {
   } else {
     #if defined(ARDUINO_M5Stack_ESP32)
     M5.Lcd.fillCircle(16,13+scrdiff,8,TFT_DARKGREY);
-    M5.Lcd.drawCircle(16,13+scrdiff,8,TFT_GREEN);
+    M5.Lcd.drawCircle(16,13,8+scrdiff,TFT_GREEN);
     #elif defined(ARDUINO_M5StickC_ESP32)||defined(ARDUINO_M5StickC_PLUS_ESP32)
     M5.Lcd.fillCircle(13,13,8,TFT_DARKGREY);
     M5.Lcd.drawCircle(13,13,8,TFT_GREEN);

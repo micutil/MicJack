@@ -1,0 +1,16 @@
+{
+  "name": "MicJack 1.4 for M5Stack Core",
+  "version": "1.4.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "../firmware/m5stack_core_merged.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

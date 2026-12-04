@@ -1,0 +1,16 @@
+{
+  "name": "MicJack 1.4 for M5Stamp S3 / S3A",
+  "version": "1.4.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "../firmware/m5stamp_s3_merged.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

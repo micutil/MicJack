@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>MicJack マニュアル（Manual）</title><style>:root{--bg:#f7f9fc;--card:#fff;--text:#1f2937;--border:#e5e7eb;--accent:#0284c7;--code-bg:#111827;--code-text:#f9fafb;--inline-bg:#f3f4f6;--link:#0969da;}
+*{box-sizing:border-box;}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;line-height:1.7;}
+.container{max-width:940px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:32px 28px;box-shadow:0 2px 10px rgba(0,0,0,0.04);}
+nav{background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:0.95rem;display:flex;flex-wrap:wrap;gap:14px;}
+nav a{text-decoration:none;font-weight:600;}
+h1{margin-top:0;font-size:1.65rem;border-bottom:2px solid var(--accent);padding-bottom:10px;}
+h2{margin-top:2.2rem;font-size:1.3rem;border-left:4px solid var(--accent);padding-left:10px;}
+h3{margin-top:1.5rem;font-size:1.08rem;color:#111827;}
+a{color:var(--link);}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;background:var(--inline-bg);padding:2px 6px;border-radius:4px;font-size:0.91em;}
+pre{background:var(--code-bg);color:var(--code-text);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.45;}
+pre code{background:transparent;color:inherit;padding:0;}
+table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:0.92rem;display:block;overflow-x:auto;}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f3f4f6;white-space:nowrap;}
+blockquote{margin:14px 0;padding:12px 16px;background:#f0f9ff;border-left:4px solid var(--accent);border-radius:6px;}
+blockquote.caution{background:#fef2f2;border-left-color:#d92d20;color:#7f1d1d;}
+blockquote.tip{background:#f0fdf4;border-left-color:#16a34a;}
+hr{border:none;border-top:1px solid var(--border);margin:28px 0;}
+</style></head><body><div class="container"><nav><a href="../index.html">Web Installer</a><a href="Manual.html">Manual</a><a href="MJRefer.html">MJRefer (コマンド一覧)</a><a href="How_to_program_for_Tello.html">Tello ガイド</a><a href="How_to_use_kidspod.html">Kidspod ガイド</a></nav>
+<h1>MicJack マニュアル（Manual）</h1>
+<p><strong>MicJack</strong> は、こどもパソコン <strong>IchigoJam</strong> 用の Wi-Fi アダプターソフトウェア（ファームウェア）です。<br /><a href="http://mixjuice.shizentai.jp/">MixJuice</a> 互換のコマンド体系をベースに、HTTPS 通信・NTP 時刻取得・SPIFFS / SD 保存・Web キーボード・BLE キーボード・CardKB・Ryze Tello ドローン制御などの機能を搭載しています。</p>
+<p><strong>v1.4.0</strong> からは、従来の ESP8266 / ESP32 単体（<code>MicJack.ino</code>）に加え、M5Stack シリーズ全 15 機種および汎用 ESP32 / ESP32-C3 / ESP32-S3 に対応した **<code>micjack_m5</code><strong> と、ブラウザから直接書き込める </strong>Web インストーラー** を提供しています。</p>
+<hr />
+<h2>1. 注意事項（重要：3.3V 専用）</h2>
+<blockquote class="caution">&lt;strong&gt;⚠️ CAUTION&lt;/strong&gt;<br /><strong>GPIO・UART・I2C 接続はすべて 3.3V 専用（5V 入力厳禁）です。</strong><br />ESP8266 / ESP32 / ESP32-C3 / ESP32-S3 のピンには 5V トレラント（耐圧）がありません。IchigoJam の <code>TXD</code> / <code>RXD</code> などの <strong>3.3V 系信号</strong> を使用してください。5V 信号を直接入力すると IC が破損します。</blockquote>
+<ul><li>M5Stack 系の Grove 端子（Port A / Port C 等）は、赤線（VCC）が <strong>5V</strong>、白・黄線（信号線）が <strong>3.3V</strong> です。IchigoJam と接続する際は **<code>TX</code> / <code>RX</code> / <code>GND</code> の 3 本のみ** を接続してください（電源の 5V を IchigoJam の 3.3V 系ピンへ繋がないよう注意してください）。</li></ul>
+<hr />
+<h2>2. クイックスタート（<code>micjack_m5</code> / Web インストーラー）</h2>
+<p>PC（Google Chrome または Microsoft Edge）と USB ケーブルがあれば、Arduino IDE の環境構築なしでそのまま書き込めます。</p>
+<ol><li><strong><a href="../index.html">MicJack Web Installer</a></strong> を Chrome / Edge で開きます。</li><li>お使いの機種を選択し、USB ケーブルで接続して <strong>「INSTALL」</strong> をクリックします。</li><li>IchigoJam 本体と以下のように配線します（クロス接続）。</li><li>IchigoJam <code>TXD</code> ↔ M5 / ESP32 の <code>RX</code></li><li>IchigoJam <code>RXD</code> ↔ M5 / ESP32 の <code>TX</code></li><li>IchigoJam <code>GND</code> ↔ M5 / ESP32 の <code>GND</code></li><li>IchigoJam の電源を入れ、通信速度を <strong>115200 bps</strong> に設定します。<pre><code>BPS 115200</code></pre></li><li>動作確認（バージョン表示）：<pre><code>?&quot;MJ VER</code></pre></li></ol>
+<blockquote class="tip">&lt;strong&gt;💡 TIP&lt;/strong&gt;<br />電源投入直後に IchigoJam で <code>?&quot;MJ VER</code> が表示できない場合は、IchigoJam 側で <code>BPS 115200</code> を実行しているか、TX と RX がクロス接続になっているかを確認してください。</blockquote>
+<hr />
+<h2>3. 対応機種とピン配置（<code>micjack_m5</code>）</h2>
+<h3>M5Stack シリーズ（Web インストーラー対応 15 機種）</h3>
+<table><thead><tr><th>機種名</th><th>UART <code>TX</code> / <code>RX</code></th><th>I2C <code>SDA</code> / <code>SCL</code></th><th><code>KBD1</code> (CLK) / <code>KBD2</code> (DATA)</th><th><code>LED</code> 入力 → 出力</th><th>画面・ボタン (<code>BtnA</code>)</th></tr></thead><tbody><tr><td><strong>M5Stack Core</strong></td><td><code>G17</code> / <code>G16</code></td><td><code>G21</code> / <code>G22</code></td><td><code>G21</code> / <code>G22</code> *(共用)*</td><td><code>G35</code> → <code>G2</code> + 画面</td><td>2.0&quot; LCD / GPIO 39</td></tr><tr><td><strong>M5Stack Core2</strong></td><td><code>G14</code> / <code>G13</code></td><td><code>G32</code> / <code>G33</code></td><td><code>G32</code> / <code>G33</code> *(共用)*</td><td><code>G35</code> → 画面仮想 LED</td><td>2.0&quot; LCD / タッチ BtnA</td></tr><tr><td><strong>M5Stack CoreS3</strong></td><td><code>G17</code> / <code>G18</code></td><td><code>G2</code> / <code>G1</code></td><td><code>G2</code> / <code>G1</code> *(共用)*</td><td><code>G8</code> → 画面仮想 LED</td><td>2.0&quot; LCD / タッチ BtnA</td></tr><tr><td><strong>M5StickC Plus</strong></td><td><code>G0</code> / <code>G26</code></td><td><code>G32</code> / <code>G33</code></td><td><code>G33</code> / <code>G32</code> *(共用)*</td><td><code>G36</code> → <code>G10</code> + 画面</td><td>1.14&quot; LCD / GPIO 37</td></tr><tr><td><strong>M5StickC Plus2</strong></td><td><code>G0</code> / <code>G26</code></td><td><code>G32</code> / <code>G33</code></td><td><code>G33</code> / <code>G32</code> *(共用)*</td><td><code>G36</code> → 画面仮想 LED</td><td>1.14&quot; LCD / GPIO 37</td></tr><tr><td><strong>M5StickS3</strong></td><td><code>G43</code> / <code>G44</code></td><td><code>G9</code> / <code>G10</code></td><td><code>G9</code> / <code>G10</code> *(共用)*</td><td><code>G7</code> → 画面仮想 LED</td><td>1.14&quot; IPS / GPIO 11</td></tr><tr><td><strong>M5Atom Lite / Matrix</strong></td><td><code>G22</code> / <code>G19</code></td><td><code>G26</code> / <code>G32</code></td><td><code>G21</code> / <code>G25</code></td><td><code>G33</code> → <code>G27</code> (RGB)</td><td>RGB LED / GPIO 39</td></tr><tr><td><strong>M5Atom Echo</strong></td><td><code>G21</code> / <code>G25</code></td><td><code>G26</code> / <code>G32</code></td><td><code>G26</code> / <code>G32</code> *(共用)*</td><td>— → <code>G27</code> (RGB)</td><td>RGB LED / GPIO 39</td></tr><tr><td><strong>M5AtomS3</strong></td><td><code>G6</code> / <code>G5</code></td><td><code>G2</code> / <code>G1</code></td><td><code>G7</code> / <code>G8</code></td><td><code>G38</code> → 画面仮想 LED</td><td>0.85&quot; LCD / GPIO 41</td></tr><tr><td><strong>M5Stamp C3 (初代)</strong></td><td><code>G21</code> / <code>G20</code></td><td><code>G8</code> / <code>G10</code></td><td><code>G4</code> / <code>G5</code></td><td><code>G6</code> → <code>G2</code> (RGB)</td><td>RGB LED / GPIO 3</td></tr><tr><td><strong>M5Stamp C3U</strong></td><td><code>G21</code> / <code>G20</code></td><td><code>G8</code> / <code>G10</code></td><td><code>G4</code> / <code>G5</code></td><td><code>G6</code> → <code>G2</code> (RGB)</td><td>RGB LED / GPIO 9</td></tr><tr><td><strong>M5Stamp S3 / S3A</strong></td><td><code>G43</code> / <code>G44</code></td><td><code>G13</code> / <code>G15</code></td><td><code>G7</code> / <code>G9</code></td><td><code>G5</code> → <code>G21</code> (RGB)</td><td>RGB LED / GPIO 0</td></tr><tr><td><strong>M5Stamp Pico</strong></td><td><code>G22</code> / <code>G21</code></td><td><code>G32</code> / <code>G33</code></td><td><code>G18</code> / <code>G19</code></td><td><code>G25</code> → <code>G27</code> (RGB)</td><td>RGB LED / GPIO 39</td></tr><tr><td><strong>M5Cardputer (V1.0/1.1)</strong></td><td><code>G43</code> / <code>G44</code></td><td><code>G2</code> / <code>G1</code></td><td><code>G2</code> / <code>G1</code> *(共用)*</td><td>— → 画面仮想 LED</td><td>1.14&quot; LCD / 内蔵 KB</td></tr><tr><td><strong>M5Cardputer-Adv</strong></td><td><code>G43</code> / <code>G44</code></td><td><code>G2</code> / <code>G1</code></td><td><code>G1</code> / <code>G2</code> *(共用)*</td><td><code>G13</code> → 画面仮想 LED</td><td>1.14&quot; LCD / 内蔵 KB</td></tr></tbody></table>
+<h3>汎用 ESP32 ボード（ソースビルド対応：<code>src/board_config.h</code>）</h3>
+<table><thead><tr><th>ターゲット (<code>-D</code> フラグ)</th><th>UART <code>TX</code> / <code>RX</code></th><th>I2C <code>SDA</code> / <code>SCL</code></th><th><code>KBD1</code> / <code>KBD2</code></th><th><code>LED</code> 入力 → 出力</th><th>ボタン</th></tr></thead><tbody><tr><td><strong>Generic ESP32</strong> (<code>IJ_BOARD_GENERIC_ESP32</code>)</td><td><code>G17</code> / <code>G16</code></td><td><code>G21</code> / <code>G22</code></td><td><code>G21</code> / <code>G22</code></td><td><code>G15</code> → <code>G2</code></td><td><code>G0</code></td></tr><tr><td><strong>Generic ESP32-C3</strong> (<code>IJ_BOARD_GENERIC_ESP32C3</code>)</td><td><code>G21</code> / <code>G20</code></td><td><code>G4</code> / <code>G5</code></td><td><code>G4</code> / <code>G5</code></td><td><code>G6</code> → <code>G8</code></td><td><code>G9</code></td></tr><tr><td><strong>Generic ESP32-S3</strong> (<code>IJ_BOARD_GENERIC_ESP32S3</code>)</td><td><code>G17</code> / <code>G18</code></td><td><code>G8</code> / <code>G9</code></td><td><code>G8</code> / <code>G9</code></td><td><code>G10</code> → <code>G48</code> (RGB)</td><td><code>G0</code></td></tr></tbody></table>
+<blockquote>&lt;strong&gt;ℹ️ NOTE&lt;/strong&gt;<br /><code>micjack_m5</code> で画面付きモデルを使う場合、液晶には現在のモード・Wi-Fi SSID・IP アドレス・<code>http://micjack.local/</code>・BLE キーボード接続状態などが表示されます。<code>?&quot;MJ ROT &lt;角度&gt;</code>（0 / 90 / 180 / 270）で画面の向きを回転できます。</blockquote>
+<hr />
+<h2>4. Wi-Fi の接続方法</h2>
+<h3>周辺のアクセスポイントを検索する</h3>
+<pre><code class="language-basic">?&quot;MJ APL</code></pre>
+<p>検出されたアクセスポイントのリスト（番号・SSID・暗号化方式・電波強度）が表示されます。</p>
+<h3>指定した Wi-Fi ルーターへ接続する（Station モード）</h3>
+<pre><code class="language-basic">?&quot;MJ APC your-ssid your-password</code></pre>
+<ul><li><strong>SSID やパスワードに半角スペースが含まれる場合</strong>:<br />半角スペースの前にバックスラッシュ（<code>\</code>）を付けて <code>\ </code> と記述してください（MixJuice 1.4.1 互換仕様）。バックスラッシュ自体を表す場合は <code>\\</code> と書きます。<br />例：<code>?&quot;MJ APC My\ Home\ WiFi pass\ 1234</code></li><li>接続情報は不揮発領域に保存され、次回起動時から自動的に再接続されます。</li><li>接続状態の簡易確認には <code>?&quot;MJ APS</code>（または MixJuice 1.4.1 互換の <code>?&quot;MJ APS S</code> で 1 行ステータス取得）が使えます。</li></ul>
+<h3>接続情報をリセット・切り替える</h3>
+<p>複数の Wi-Fi 設定を切り替える登録コマンドも利用できます：</p>
+<ul><li><code>?&quot;MJ RGA &lt;ssid&gt; &lt;pass&gt;</code>：接続先プロファイルを登録（<code>RGC</code> で接続、<code>RGL</code> で一覧、<code>RGD</code> で削除）</li><li><code>?&quot;MJ APD&quot;</code>：現在の Wi-Fi 接続を切断</li></ul>
+<h3>SoftAP モード（MicJack 自身がアクセスポイントになる）</h3>
+<p>屋外やルーターがない環境でスマホ・PC から直接 MicJack に接続したい場合に使います。</p>
+<pre><code class="language-basic">?&quot;MJ SOFTAP MicJackAP 12345678</code></pre>
+<p>（または画面付きモデルでは <code>BtnA</code> の長押しで自動的に SoftAP + Web サーバーが起動します。）</p>
+<hr />
+<h2>5. キーボードの使い方（3 通りの入力方法）</h2>
+<p><code>micjack_m5</code> は、IchigoJam 本体の PS/2 キーボードの代わりに、以下の 3 通りのキーボード入力を UART 経由で IchigoJam へ送信できます。</p>
+<h3>方法 A：BLE キーボード（Bluetooth Low Energy）</h3>
+<p>ESP32 / ESP32-C3 / ESP32-S3 内蔵の Bluetooth（NimBLE）で市販の BLE キーボードを直接ペアリングできます。</p>
+<ol><li>BLE キーボード側をペアリング待機モードにします。</li><li>IchigoJam から周辺デバイスをスキャンします。<pre><code>?&quot;BJ SCAN</code></pre><br />（従来の <code>?&quot;MJ BTS</code> でも同様に動作します。）</li><li>見つかった番号（例: <code>0</code>）を指定して接続します。<pre><code>?&quot;BJ CONN 0</code></pre></li><li><strong>自動再接続</strong>：一度接続した BLE キーボードのアドレスは自動保存され、次回電源投入時も近くにあれば自動で再接続します。</li><li><strong>配列の切り替え（JIS / US）</strong>：<br />BLE HID プロトコルではキーボードの物理配列を自動判別できないため、記号がずれる場合は手動で切り替えます（設定は保存されます）。<pre><code>?&quot;BJ JIS</code></pre><br />または US 配列に戻す場合：<pre><code>?&quot;BJ US</code></pre></li><li>その他のコマンド：<code>BJ STAT</code>（状態確認）、<code>BJ DISC</code>（切断）、<code>BJ FORGET</code>（ペアリング情報消去）。</li></ol>
+<h3>方法 B：CardKB（I2C ミニキーボード）</h3>
+<p>M5Stack 製の **CardKB（Unit CardKB / I2C アドレス <code>0x5F</code>）** を各機種の Grove / I2C 端子（<code>SDA</code> / <code>SCL</code>）に接続すると、特別なコマンドなしで自動的に認識され、そのままキー入力が IchigoJam に送られます。</p>
+<h3>方法 C：Web キーボード（PC / スマホブラウザ + QR コード）</h3>
+<p>スマホや PC のブラウザを IchigoJam のキーボードとして使えます。</p>
+<ol><li><strong>Web サーバーを起動する</strong>：</li><li>コマンドで起動：<code>?&quot;MJ SVR</code></li><li>画面付きモデルで起動：**<code>BtnA</code> を約 1.5 秒長押し<strong> します。Wi-Fi 未接続時（または AP モード時）は SoftAP を立ち上げ、</strong>2 段階の QR コード**（1 つ目：Wi-Fi 接続用 QR、2 つ目：Web キーボード URL 用 QR）を順番に表示します。</li><li><strong>ブラウザで開く</strong>：<br />同じネットワークに接続した PC / スマホから以下の URL にアクセスします（mDNS 対応環境ならホスト名でそのまま開けます）。</li><li>**<code>http://micjack.local/</code>** （または画面に表示された IP アドレス <code>http://192.168.x.x/</code>）</li><li><strong>キーボード入力を使う</strong>：</li><li><strong>PC / Mac</strong>: ページを開いた状態でキーボードをタイプすると、リアルタイムで IchigoJam へキー入力が送信されます。コマンド送信欄から 1 行まとめて送信することも可能です。</li><li><strong>スマートフォン</strong>: 画面内の <strong>「IchigoJam KB」</strong> ボタン（<code>/ijkbl.html</code>）を押すと、IchigoJam 専用の仮想キーボード配列（<code>ESC</code>・カーソルキー・ファンクションキー・カタカナ/記号等）が表示されます。</li></ol>
+<blockquote>&lt;strong&gt;ℹ️ NOTE&lt;/strong&gt;<br /><code>micjack_m5</code> は外付けの IchigoJam と UART（115200bps）で接続するアダプターであるため、IchigoJam 本体の VRAM 全画面ドットイメージをブラウザにリアルタイムミラーリングする機能はありません（シリアル経由のキー送信・コマンド送受信に対応しています）。</blockquote>
+<hr />
+<h2>6. 従来の MicJack（ESP8266 / Arduino IDE 版）について</h2>
+<p>初代 ESP8266 版（ESP-WROOM-02 等）や <code>MicJack/MicJack.ino</code> を Arduino IDE からビルドして使う場合の手順概要です。</p>
+<h3>従来の主なピン接続（ESP8266 / ESP-WROOM-02）</h3>
+<table><thead><tr><th>機能</th><th>ESP8266 ピン</th><th>備考</th></tr></thead><tbody><tr><td><code>UART TX</code> / <code>RX</code></td><td><code>TXD0</code> / <code>RXD0</code></td><td>IchigoJam の <code>RXD</code> / <code>TXD</code> と接続</td></tr><tr><td>ステータス LED</td><td><code>IO2</code> / <code>IO16</code> 等</td><td>モデルにより異なる</td></tr><tr><td>KBD1 / KBD2 (PS/2 キーボード風入力)</td><td><code>IO4</code>, <code>IO5</code> 等</td><td>Web キーボードからのダイレクトキー送信用（構成による）</td></tr></tbody></table>
+<h3>Arduino IDE でのビルドと SPIFFS アップロード（ESP8266）</h3>
+<ol><li>Arduino IDE のボードマネージャで <strong>ESP8266</strong>（esp8266 by ESP8266 Community）をインストールします。</li><li>ボードに <code>Generic ESP8266 Module</code> 等を選択し、Flash Size で SPIFFS 容量（例: <code>4M (1M SPIFFS)</code> または <code>4M (2M SPIFFS)</code>）を割り当てます。</li><li>スケッチ <code>MicJack.ino</code> を書き込みます。</li><li>Web キーボード用の HTML / 画像ファイル（<code>data/</code> フォルダ内の <code>ijkbl.html</code>, <code>ijkbll.html</code>, <code>ijkbs.html</code>, <code>ijkbsl.html</code> 等）を <strong>ESP8266 Sketch Data Upload</strong> ツールで SPIFFS へアップロードします。</li></ol>
+<blockquote class="tip">&lt;strong&gt;💡 TIP&lt;/strong&gt;<br />従来の ESPWriter バイナリアプリ（<code>Install/</code> / <code>Installer/</code>）は配布を終了し、M5Stack / ESP32 シリーズ向けにはブラウザだけで完結する <strong><a href="../index.html">Web インストーラー</a></strong> に移行しました。</blockquote>
+<hr />
+<h2>7. 応用機能（関連ドキュメント）</h2>
+<ul><li><strong><a href="MJRefer.html">MicJack コマンドリファレンス (MJRefer.md)</a></strong>: 全 <code>MJ</code> / <code>TJ</code> / <code>FP</code> / <code>BJ</code> コマンドの詳細仕様</li><li><strong><a href="How_to_program_for_Tello.html">Tello プログラミングガイド (How_to_program_for_Tello.md)</a></strong>: Ryze Tello ドローンの操縦方法</li><li><strong><a href="How_to_use_kidspod.html">Kidspod.club の使い方 (How_to_use_kidspod.md)</a></strong>: プログラムのクラウド保存・読み込み</li></ul>
+<hr />
+<h2>8. バージョン履歴</h2>
+<ul><li><strong>v1.4.0</strong>: <code>micjack_m5</code> 追加（M5Stack 系 15 機種＋汎用 ESP32/C3/S3 対応）、Web インストーラー公開、MixJuice 1.4.1 新コマンド対応（<code>MJ APS S</code>, <code>MJ TCP</code>, <code>MJ SLEEP</code>, <code>MJ APC</code> の <code>\ </code> スペースエスケープ）、BLE キーボード（<code>BJ</code> コマンド・JIS/US 切替・自動再接続）、CardKB 自動認識、<code>BtnA</code> 長押し SoftAP + 2 段階 QR コード、<code>http://micjack.local/</code> mDNS 対応、<code>MJ ROT</code> 画面回転。</li><li><strong>v1.3.0b1</strong>: SD カード対応強化、Tello 拡張コマンド、複数アクセスポイント登録（<code>RGA/RGC/RGL/RGD</code>）。</li><li><strong>v1.2.x</strong>: ESP32 / M5Stack / M5StickC 対応、<code>TJ</code>/<code>FP</code> Tello コマンド追加、HTTPS (<code>GETS</code> / <code>POSTS</code>)・NTP 対応。</li><li><strong>v0.2.0 〜 v1.1.x</strong>: ESP8266 ベース版リリース、MixJuice 互換 HTTP / UDP、Web 仮想キーボード (<code>/ijkb*</code>)、kidspod.club 対応 (<code>PKP</code> / <code>GKP</code>)。</li></ul>
+</div></body></html>

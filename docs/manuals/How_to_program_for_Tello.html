@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>MicJack で Tello をプログラミングする方法</title><style>:root{--bg:#f7f9fc;--card:#fff;--text:#1f2937;--border:#e5e7eb;--accent:#0284c7;--code-bg:#111827;--code-text:#f9fafb;--inline-bg:#f3f4f6;--link:#0969da;}
+*{box-sizing:border-box;}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;line-height:1.7;}
+.container{max-width:940px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:32px 28px;box-shadow:0 2px 10px rgba(0,0,0,0.04);}
+nav{background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:0.95rem;display:flex;flex-wrap:wrap;gap:14px;}
+nav a{text-decoration:none;font-weight:600;}
+h1{margin-top:0;font-size:1.65rem;border-bottom:2px solid var(--accent);padding-bottom:10px;}
+h2{margin-top:2.2rem;font-size:1.3rem;border-left:4px solid var(--accent);padding-left:10px;}
+h3{margin-top:1.5rem;font-size:1.08rem;color:#111827;}
+a{color:var(--link);}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;background:var(--inline-bg);padding:2px 6px;border-radius:4px;font-size:0.91em;}
+pre{background:var(--code-bg);color:var(--code-text);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.45;}
+pre code{background:transparent;color:inherit;padding:0;}
+table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:0.92rem;display:block;overflow-x:auto;}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f3f4f6;white-space:nowrap;}
+blockquote{margin:14px 0;padding:12px 16px;background:#f0f9ff;border-left:4px solid var(--accent);border-radius:6px;}
+blockquote.caution{background:#fef2f2;border-left-color:#d92d20;color:#7f1d1d;}
+blockquote.tip{background:#f0fdf4;border-left-color:#16a34a;}
+hr{border:none;border-top:1px solid var(--border);margin:28px 0;}
+</style></head><body><div class="container"><nav><a href="../index.html">Web Installer</a><a href="Manual.html">Manual</a><a href="MJRefer.html">MJRefer (コマンド一覧)</a><a href="How_to_program_for_Tello.html">Tello ガイド</a><a href="How_to_use_kidspod.html">Kidspod ガイド</a></nav>
+<h1>MicJack で Tello をプログラミングする方法</h1>
+<p>MicJack には Ryze Tech / DJI <strong>Tello</strong> ドローンを IchigoJam BASIC から Wi-Fi 経由で簡単に操縦できる専用コマンド（<code>TJ</code> / <code>FP</code> コマンド）が搭載されています。</p>
+<blockquote>&lt;strong&gt;ℹ️ NOTE&lt;/strong&gt;<br /><code>TJ</code>（Tello Join/Command）と <code>FP</code>（Flight Plan）のどちらのプレフィックスでも同じように利用できます。コマンドの送信・応答の詳細は <a href="MJRefer.html">MJRefer.md</a> もあわせてご覧ください。</blockquote>
+<hr />
+<h2>事前準備（Tello への接続）</h2>
+<ol><li>Tello の電源を入れます。</li><li>IchigoJam で MicJack との通信速度を合わせます（<code>micjack_m5</code> や多くの構成では <code>BPS 115200</code>）。</li><li>Tello の Wi-Fi アクセスポイント（例: <code>TELLO-XXXXXX</code>）へ接続します。</li></ol>
+<pre><code class="language-basic">?&quot;MJ APC TELLO-XXXXXX</code></pre>
+<p>接続できたら、<code>TJ</code> コマンドを送信できる状態になります。</p>
+<hr />
+<h2>プログラム例</h2>
+<h3>例1：キュー（Queue）を使った自動飛行プログラム</h3>
+<p>コマンドを一旦キュー（待ち行列）に溜めてから、<code>TJ QGO</code> で順番に自動実行する例です。</p>
+<pre><code class="language-basic">10 ?&quot;TJ RESOFF
+20 ?&quot;TJ TAKEOFF
+30 ?&quot;TJ UP 50
+40 ?&quot;TJ CW 90
+50 ?&quot;TJ FORWARD 100
+60 ?&quot;TJ LAND
+70 ?&quot;TJ QGO</code></pre>
+<ul><li><code>TJ QCLR</code>: 溜まったキューをクリアします。</li><li><code>TJ QGO</code>: キューに溜めたコマンドを順番に実行します。</li></ul>
+<h3>例2：ダイレクトコマンド（1つずつ順次実行）</h3>
+<p>応答（<code>OK</code> 等）を確認しながら直接 Tello にコマンドを送る例です。</p>
+<pre><code class="language-basic">10 ?&quot;TJ RESON
+20 ?&quot;TJ COMMAND
+30 WAIT 120
+40 ?&quot;TJ TAKEOFF
+50 WAIT 300
+60 ?&quot;TJ FORWARD 50
+70 WAIT 240
+80 ?&quot;TJ LAND</code></pre>
+<hr />
+<h2>Tello コマンド一覧（<code>TJ</code> / <code>FP</code>）</h2>
+<h3>1. 接続・制御・応答管理</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>TJ COMMAND</code></td><td>Tello を SDK モード（コマンド受付状態）にする</td></tr><tr><td><code>TJ CLOSE</code></td><td>Tello との UDP 通信ソケットを閉じる</td></tr><tr><td><code>TJ RESON</code></td><td>Tello からの応答（<code>ok</code> / <code>error</code> 等）を IchigoJam へ返す（デフォルト ON）</td></tr><tr><td><code>TJ RESOFF</code></td><td>Tello からの応答を IchigoJam へ返さない</td></tr><tr><td><code>TJ STATE</code></td><td>Tello の現在状態（高度・バッテリー・温度等、ポート 8890）を受信して表示</td></tr></tbody></table>
+<h3>2. キュー制御（連続飛行コマンド予約）</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>TJ QCLR</code></td><td>キューに溜まっているコマンドをすべて消去する</td></tr><tr><td><code>TJ QGO</code></td><td>キューに溜まったコマンドを先頭から順番に実行する</td></tr></tbody></table>
+<h3>3. 飛行・アクションコマンド</h3>
+<table><thead><tr><th>コマンド</th><th>パラメータ範囲</th><th>説明</th></tr></thead><tbody><tr><td><code>TJ TAKEOFF</code></td><td>—</td><td>自動離陸</td></tr><tr><td><code>TJ LAND</code></td><td>—</td><td>自動着陸</td></tr><tr><td><code>TJ EMERGENCY</code></td><td>—</td><td>モーター緊急停止</td></tr><tr><td><code>TJ STREAMON</code></td><td>—</td><td>ビデオストリーム ON</td></tr><tr><td><code>TJ STREAMOFF</code></td><td>—</td><td>ビデオストリーム OFF</td></tr><tr><td><code>TJ UP &lt;x&gt;</code></td><td><code>20</code> 〜 <code>500</code> (cm)</td><td>上昇</td></tr><tr><td><code>TJ DOWN &lt;x&gt;</code></td><td><code>20</code> 〜 <code>500</code> (cm)</td><td>下降</td></tr><tr><td><code>TJ LEFT &lt;x&gt;</code></td><td><code>20</code> 〜 <code>500</code> (cm)</td><td>左へ移動</td></tr><tr><td><code>TJ RIGHT &lt;x&gt;</code></td><td><code>20</code> 〜 <code>500</code> (cm)</td><td>右へ移動</td></tr><tr><td><code>TJ FORWARD &lt;x&gt;</code></td><td><code>20</code> 〜 <code>500</code> (cm)</td><td>前進</td></tr><tr><td><code>TJ BACK &lt;x&gt;</code></td><td><code>20</code> 〜 <code>500</code> (cm)</td><td>後退</td></tr><tr><td><code>TJ CW &lt;x&gt;</code></td><td><code>1</code> 〜 <code>360</code> (度)</td><td>時計回りに回転</td></tr><tr><td><code>TJ CCW &lt;x&gt;</code></td><td><code>1</code> 〜 <code>360</code> (度)</td><td>反時計回りに回転</td></tr><tr><td><code>TJ FLIP &lt;d&gt;</code></td><td><code>l</code> / <code>r</code> / <code>f</code> / <code>b</code></td><td>フリップ（左・右・前・後）</td></tr><tr><td><code>TJ GO &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;speed&gt;</code></td><td><code>x,y,z</code>: <code>-500</code>〜<code>500</code>, <code>speed</code>: <code>10</code>〜<code>100</code></td><td>指定座標へ移動</td></tr><tr><td><code>TJ CURVE &lt;x1&gt; &lt;y1&gt; &lt;z1&gt; &lt;x2&gt; &lt;y2&gt; &lt;z2&gt; &lt;speed&gt;</code></td><td><code>x,y,z</code>: <code>-500</code>〜<code>500</code>, <code>speed</code>: <code>10</code>〜<code>60</code></td><td>円弧を描いて移動</td></tr><tr><td><code>TJ STOP</code></td><td>—</td><td>ホバリング停止</td></tr></tbody></table>
+<h3>4. 設定コマンド</h3>
+<table><thead><tr><th>コマンド</th><th>パラメータ</th><th>説明</th></tr></thead><tbody><tr><td><code>TJ SPEED &lt;x&gt;</code></td><td><code>10</code> 〜 <code>100</code> (cm/s)</td><td>飛行速度を設定</td></tr><tr><td><code>TJ RC &lt;a&gt; &lt;b&gt; &lt;c&gt; &lt;d&gt;</code></td><td><code>-100</code> 〜 <code>100</code></td><td>4ch RC 操作（左右/前後/上下/ヨー）</td></tr><tr><td><code>TJ WIFI &lt;ssid&gt; &lt;pass&gt;</code></td><td>SSID とパスワード</td><td>Tello の Wi-Fi SSID とパスワードを変更</td></tr><tr><td><code>TJ MON</code></td><td>—</td><td>ミッションパッド検出 ON</td></tr><tr><td><code>TJ MOFF</code></td><td>—</td><td>ミッションパッド検出 OFF</td></tr><tr><td><code>TJ MDIRECTION &lt;x&gt;</code></td><td><code>0</code> / <code>1</code> / <code>2</code></td><td>ミッションパッド検出方向（下/前/両方）</td></tr><tr><td><code>TJ AP &lt;ssid&gt; &lt;pass&gt;</code></td><td>SSID とパスワード</td><td>Tello をステーションモードで指定 AP へ接続（Tello EDU）</td></tr></tbody></table>
+<h3>5. ステータス取得コマンド（<code>TJ S ...</code>）</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>TJ S SPEED</code></td><td>現在の設定速度を取得</td></tr><tr><td><code>TJ S BATTERY</code></td><td>バッテリー残量（%）を取得</td></tr><tr><td><code>TJ S TIME</code></td><td>飛行時間を取得</td></tr><tr><td><code>TJ S WIFI</code></td><td>Wi-Fi SNR（信号品質）を取得</td></tr><tr><td><code>TJ S SDK</code></td><td>Tello SDK バージョンを取得</td></tr><tr><td><code>TJ S SN</code></td><td>シリアル番号を取得</td></tr><tr><td><code>TJ S HEIGHT</code></td><td>現在の高度を取得</td></tr><tr><td><code>TJ S TEMP</code></td><td>機体温度を取得</td></tr><tr><td><code>TJ S ATTITUDE</code></td><td>姿勢（pitch / roll / yaw）を取得</td></tr><tr><td><code>TJ S BARO</code></td><td>気圧計値を取得</td></tr><tr><td><code>TJ S ACCELERATION</code></td><td>加速度（x / y / z）を取得</td></tr><tr><td><code>TJ S TOF</code></td><td>ToF センサー距離を取得</td></tr></tbody></table>
+<hr />
+<ul><li><a href="Manual.html">MicJack マニュアル (Manual)</a></li><li><a href="MJRefer.html">MicJack コマンドリファレンス (MJRefer)</a></li><li><a href="How_to_use_kidspod.html">Kidspod.club の使い方</a></li></ul>
+</div></body></html>

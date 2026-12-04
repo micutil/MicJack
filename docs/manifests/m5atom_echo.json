@@ -1,0 +1,16 @@
+{
+  "name": "MicJack 1.4 for M5Atom Echo",
+  "version": "1.4.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "../firmware/m5atom_echo_merged.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

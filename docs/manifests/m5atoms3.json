@@ -1,0 +1,16 @@
+{
+  "name": "MicJack 1.4 for M5AtomS3",
+  "version": "1.4.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "../firmware/m5atoms3_merged.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

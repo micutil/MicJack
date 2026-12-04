@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Kidspod.club の使い方（MicJack）</title><style>:root{--bg:#f7f9fc;--card:#fff;--text:#1f2937;--border:#e5e7eb;--accent:#0284c7;--code-bg:#111827;--code-text:#f9fafb;--inline-bg:#f3f4f6;--link:#0969da;}
+*{box-sizing:border-box;}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;line-height:1.7;}
+.container{max-width:940px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:32px 28px;box-shadow:0 2px 10px rgba(0,0,0,0.04);}
+nav{background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:0.95rem;display:flex;flex-wrap:wrap;gap:14px;}
+nav a{text-decoration:none;font-weight:600;}
+h1{margin-top:0;font-size:1.65rem;border-bottom:2px solid var(--accent);padding-bottom:10px;}
+h2{margin-top:2.2rem;font-size:1.3rem;border-left:4px solid var(--accent);padding-left:10px;}
+h3{margin-top:1.5rem;font-size:1.08rem;color:#111827;}
+a{color:var(--link);}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;background:var(--inline-bg);padding:2px 6px;border-radius:4px;font-size:0.91em;}
+pre{background:var(--code-bg);color:var(--code-text);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.45;}
+pre code{background:transparent;color:inherit;padding:0;}
+table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:0.92rem;display:block;overflow-x:auto;}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f3f4f6;white-space:nowrap;}
+blockquote{margin:14px 0;padding:12px 16px;background:#f0f9ff;border-left:4px solid var(--accent);border-radius:6px;}
+blockquote.caution{background:#fef2f2;border-left-color:#d92d20;color:#7f1d1d;}
+blockquote.tip{background:#f0fdf4;border-left-color:#16a34a;}
+hr{border:none;border-top:1px solid var(--border);margin:28px 0;}
+</style></head><body><div class="container"><nav><a href="../docs/index.html">Web Installer</a><a href="Manual.html">Manual</a><a href="MJRefer.html">MJRefer (コマンド一覧)</a><a href="How_to_program_for_Tello.html">Tello ガイド</a><a href="How_to_use_kidspod.html">Kidspod ガイド</a></nav>
+<h1>Kidspod.club の使い方（MicJack）</h1>
+<p>MicJack を使うと、IchigoJam のプログラムを PC や SD カードを使わずに直接 <strong>kidspod.club</strong> へアップロード（保存）したり、ダウンロード（読み込み）したりできます。</p>
+<hr />
+<h2>事前準備</h2>
+<ol><li>IchigoJam と MicJack（または <code>micjack_m5</code>）を UART 接続し、IchigoJam で通信速度を合わせます。</li><li><code>micjack_m5</code>（M5Stack / ESP32 版）の場合: <code>BPS 115200</code></li><li>従来の ESP8266 版 MicJack の場合: 初期設定のボーレート（例: <code>BPS 115200</code>）</li><li>Wi-Fi に接続します（すでに設定済みの場合は自動接続されます）。</li></ol>
+<pre><code class="language-basic">?&quot;MJ APC your-ssid your-password</code></pre>
+<p>※ SSID やパスワードに半角スペースを含む場合は、半角スペースの前に <code>\</code> を付けて <code>\ </code> として指定してください。</p>
+<hr />
+<h2>1. プログラムを kidspod.club にアップロード（保存）する</h2>
+<ol><li>PC やスマートフォンのブラウザで <a href="https://kidspod.club/">https://kidspod.club/</a> を開き、ログインします。</li><li>新規投稿またはプログラム作成画面で、保存先のプログラム番号（例: <code>195</code>）と 5 桁のアップロード用番号（例: <code>7xxxx</code>）を確認します。</li><li>IchigoJam にアップロードしたいプログラムが書かれている状態で、以下の順番に実行します。</li></ol>
+<pre><code class="language-basic">?&quot;MJ PKP 195:7xxxx
+LIST
+?&quot;MJ POST END</code></pre>
+<blockquote class="tip">&lt;strong&gt;💡 TIP&lt;/strong&gt;<br />本家 MixJuice の <code>MJ POST</code> を使う場合は以下に相当します：<br />```basic<br />?&quot;MJ POST START kidspod.club/mj/195:7xxxx<br />LIST<br />?&quot;MJ POST END<br />```<br />MicJack では <code>MJ PKP &lt;プログラム番号&gt;:&lt;パスコード&gt;</code> で URL を省略してシンプルに送信できます。</blockquote>
+<ol><li>送信が完了すると <code>OK</code> 等の応答が返り、kidspod.club 上にプログラムが保存されます。</li></ol>
+<hr />
+<h2>2. kidspod.club からプログラムをダウンロード（読み込み）する</h2>
+<p>kidspod.club に公開されているプログラム（例: プログラム番号 <code>195</code>）を IchigoJam に読み込むには、<code>NEW</code> でメモリを消去したあと <code>MJ GKP</code> を実行します。</p>
+<pre><code class="language-basic">NEW
+?&quot;MJ GKP 195</code></pre>
+<blockquote class="tip">&lt;strong&gt;💡 TIP&lt;/strong&gt;<br />本家 MixJuice の <code>MJ GET</code> を使う場合は以下に相当します：<br />```basic<br />?&quot;MJ GET kidspod.club/mj/195<br />```</blockquote>
+<hr />
+<h2>関連コマンド</h2>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>MJ PKP &lt;id&gt;:&lt;pass&gt;</code></td><td>kidspod.club へ <code>LIST</code> 内容を POST 送信開始（終了時は <code>MJ POST END</code>）</td></tr><tr><td><code>MJ GKP &lt;id&gt;</code></td><td>kidspod.club からプログラムを取得して IchigoJam に入力</td></tr><tr><td><code>MJ POST END</code></td><td><code>MJ PKP</code> / <code>MJ POST START</code> のデータ送信を終了して確定</td></tr><tr><td><code>MJ POST CANCEL</code></td><td>送信中の POST をキャンセルして破棄</td></tr></tbody></table>
+<hr />
+<ul><li><a href="Manual.html">MicJack マニュアル (Manual)</a></li><li><a href="MJRefer.html">MicJack コマンドリファレンス (MJRefer)</a></li><li><a href="How_to_program_for_Tello.html">Tello プログラミングガイド</a></li></ul>
+</div></body></html>

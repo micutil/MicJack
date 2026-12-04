@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>MicJack コマンドリファレンス（MJRefer）</title><style>:root{--bg:#f7f9fc;--card:#fff;--text:#1f2937;--border:#e5e7eb;--accent:#0284c7;--code-bg:#111827;--code-text:#f9fafb;--inline-bg:#f3f4f6;--link:#0969da;}
+*{box-sizing:border-box;}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;line-height:1.7;}
+.container{max-width:940px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:32px 28px;box-shadow:0 2px 10px rgba(0,0,0,0.04);}
+nav{background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:0.95rem;display:flex;flex-wrap:wrap;gap:14px;}
+nav a{text-decoration:none;font-weight:600;}
+h1{margin-top:0;font-size:1.65rem;border-bottom:2px solid var(--accent);padding-bottom:10px;}
+h2{margin-top:2.2rem;font-size:1.3rem;border-left:4px solid var(--accent);padding-left:10px;}
+h3{margin-top:1.5rem;font-size:1.08rem;color:#111827;}
+a{color:var(--link);}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;background:var(--inline-bg);padding:2px 6px;border-radius:4px;font-size:0.91em;}
+pre{background:var(--code-bg);color:var(--code-text);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.45;}
+pre code{background:transparent;color:inherit;padding:0;}
+table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:0.92rem;display:block;overflow-x:auto;}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f3f4f6;white-space:nowrap;}
+blockquote{margin:14px 0;padding:12px 16px;background:#f0f9ff;border-left:4px solid var(--accent);border-radius:6px;}
+blockquote.caution{background:#fef2f2;border-left-color:#d92d20;color:#7f1d1d;}
+blockquote.tip{background:#f0fdf4;border-left-color:#16a34a;}
+hr{border:none;border-top:1px solid var(--border);margin:28px 0;}
+</style></head><body><div class="container"><nav><a href="../docs/index.html">Web Installer</a><a href="Manual.html">Manual</a><a href="MJRefer.html">MJRefer (コマンド一覧)</a><a href="How_to_program_for_Tello.html">Tello ガイド</a><a href="How_to_use_kidspod.html">Kidspod ガイド</a></nav>
+<h1>MicJack コマンドリファレンス（MJRefer）</h1>
+<p>MicJack で使用できるすべてのコマンド（<code>MJ</code> / <code>TJ</code> / <code>FP</code> / <code>BJ</code>）のリファレンスです。<br />IchigoJam BASIC からは、すべて <code>?&quot;...&quot;</code>（シリアル出力）を使ってコマンドを送信します。</p>
+<blockquote>&lt;strong&gt;ℹ️ NOTE&lt;/strong&gt;<br /><code>micjack_m5</code>（M5Stack / ESP32 版）では通信速度は <strong>115200 bps</strong> 固定です。使用前に IchigoJam 側で <code>BPS 115200</code> を実行してください。</blockquote>
+<hr />
+<h2>1. システム・情報コマンド</h2>
+<table><thead><tr><th>コマンド</th><th>説明</th><th>応答例</th></tr></thead><tbody><tr><td><code>MJ VER</code></td><td>MicJack のファームウェアバージョンを表示</td><td><code>&#x27;MicJack 1.4.0 ...</code></td></tr><tr><td><code>MJ HELP</code></td><td>簡易ヘルプ・コマンド一覧を表示</td><td>—</td></tr><tr><td><code>MJ ROT</code></td><td>（画面付き機種）現在の画面回転角度を表示</td><td><code>&#x27;ROT 0</code></td></tr><tr><td><code>MJ ROT &lt;deg&gt;</code></td><td>（画面付き機種）画面回転角度を変更（<code>0</code>, <code>90</code>, <code>180</code>, <code>270</code>）</td><td><code>&#x27;ROT OK</code></td></tr><tr><td><code>MJ SLEEP &lt;sec&gt;</code></td><td>ESP32 を <code>&lt;sec&gt;</code> 秒（<code>0</code>〜<code>4000</code>）ディープスリープさせる。<code>0</code> または省略時はタイマー復帰なし（リセット等で復帰）</td><td><code>&#x27;SLEEP 10s</code></td></tr></tbody></table>
+<hr />
+<h2>2. Wi-Fi 接続・アクセスポイント管理</h2>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>MJ APL</code></td><td>周辺の Wi-Fi アクセスポイントをスキャンして一覧表示</td></tr><tr><td><code>MJ APC &lt;ssid&gt; &lt;pass&gt;</code></td><td>指定した Wi-Fi（SSID・パスワード）へ接続。設定は自動保存され次回起動時も自動接続。**半角スペースを含む場合は <code>\ </code> とエスケープ**（<code>\</code> 本体は <code>\\</code>）</td></tr><tr><td><code>MJ SSID &lt;ssid&gt;</code></td><td>接続先 SSID のみを設定（パスワードと分けて設定する場合）</td></tr><tr><td><code>MJ PWD &lt;pass&gt;</code></td><td>接続先パスワードのみを設定</td></tr><tr><td><code>MJ APD</code></td><td>現在の Wi-Fi 接続を切断</td></tr><tr><td><code>MJ APS</code></td><td>Wi-Fi 接続状態・IP アドレス・MAC アドレス等の詳細を表示</td></tr><tr><td><code>MJ APS S</code></td><td><strong>MixJuice 1.4.1 互換</strong>：1 行の簡易ステータスを返す（接続済み / 未接続）</td></tr><tr><td><code>MJ SOFTAP &lt;ssid&gt; [pass]</code></td><td>MicJack 自身が Wi-Fi アクセスポイント（SoftAP）として起動（パスワード 8 文字以上、省略時はオープン）</td></tr><tr><td><code>MJ RGA &lt;ssid&gt; &lt;pass&gt;</code></td><td>接続先プロファイルを追加登録（最大複数件保存）</td></tr><tr><td><code>MJ RGL</code></td><td>登録済み Wi-Fi プロファイル一覧を表示</td></tr><tr><td><code>MJ RGC &lt;index&gt;</code></td><td>指定番号の登録済みプロファイルへ接続</td></tr><tr><td><code>MJ RGD &lt;index&gt;</code></td><td>指定番号の登録済みプロファイルを削除</td></tr></tbody></table>
+<hr />
+<h2>3. HTTP / HTTPS 通信・Kidspod 連携</h2>
+<p>IchigoJam BASIC のプログラムや Web データを取得・送信します。</p>
+<h3>基本的な HTTP / HTTPS リクエスト</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>MJ GET &lt;url&gt;</code></td><td>指定 URL に HTTP GET 送信し、受信結果を IchigoJam へ入力（<code>http://</code> 省略可）</td></tr><tr><td><code>MJ GETS &lt;url&gt;</code></td><td>HTTPS（TLS）で GET 送信</td></tr><tr><td><code>MJ GETHOME &lt;url&gt;</code></td><td><code>MJ GET</code> でベース URL を省略した際のデフォルトホストを設定</td></tr><tr><td><code>MJ GETSHOME &lt;url&gt;</code></td><td><code>MJ GETS</code> でベース URL を省略した際のデフォルトホストを設定</td></tr><tr><td><code>MJ POST START &lt;url&gt;</code></td><td>HTTP POST 送信モードを開始。続けて <code>LIST</code> 等で本文を送り、最後に <code>MJ POST END</code> を実行</td></tr><tr><td><code>MJ POSTS START &lt;url&gt;</code></td><td>HTTPS POST 送信モードを開始</td></tr><tr><td><code>MJ POST END</code></td><td>POST 本文の送信を完了してリクエストを実行（<code>MJ POSTS END</code> も同じ）</td></tr><tr><td><code>MJ POST CANCEL</code></td><td>送信中の POST を中止して破棄（<code>STOP</code> / <code>ESC</code> でも同じ）</td></tr><tr><td><code>MJ PCT &lt;content-type&gt;</code></td><td>POST 時の <code>Content-Type</code> ヘッダを変更</td></tr><tr><td><code>MJ PROXY &lt;host&gt; &lt;port&gt;</code></td><td>プロキシサーバーを設定</td></tr><tr><td><code>MJ PORT &lt;port&gt;</code></td><td>デフォルトポートを変更</td></tr><tr><td><code>MJ SPW &lt;wait_ms&gt;</code></td><td>シリアル出力時の 1 行ごとのウェイト調整（取りこぼし防止用）</td></tr></tbody></table>
+<h3>Kidspod.club 専用コマンド</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>MJ GKP &lt;id&gt;</code></td><td><code>kidspod.club</code> のプログラム番号 <code>&lt;id&gt;</code> を取得して IchigoJam に読み込む</td></tr><tr><td><code>MJ PKP &lt;id&gt;:&lt;pass&gt;</code></td><td><code>kidspod.club</code> へのアップロードを開始（続けて <code>LIST</code> → <code>?&quot;MJ POST END</code>）</td></tr></tbody></table>
+<hr />
+<h2>4. TCP / UDP 通信・時刻同期（NTP）</h2>
+<h3>TCP クライアント（MixJuice 1.4.1 互換）</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>MJ TCP &lt;host&gt; &lt;port&gt;</code></td><td>指定ホスト・ポートへ TCP 接続し、透過ブリッジモードに入る（以降の入力はそのまま相手へ送信、受信データも出力）</td></tr><tr><td><code>MJ TCP CLOSE</code></td><td>TCP 接続を閉じてコマンドモードに戻る</td></tr></tbody></table>
+<h3>UDP 通信</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>MJ UDP START [port]</code></td><td>指定ポート（省略時はデフォルト）で UDP 待ち受けを開始</td></tr><tr><td><code>MJ UDP STOP</code></td><td>UDP 待ち受けを停止</td></tr><tr><td><code>MJ UDP &lt;host&gt; &lt;port&gt; &lt;msg&gt;</code></td><td>指定ホスト・ポートへ UDP パケットを送信</td></tr><tr><td><code>MJ UDP MSG &lt;msg&gt;</code></td><td>直前に通信した相手（または設定済み相手）へ UDP メッセージ送信</td></tr></tbody></table>
+<h3>NTP 時刻取得（RTC）</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>MJ SETRTC</code></td><td>NTP サーバーから現在時刻を同期</td></tr><tr><td><code>MJ GETRTC [mode]</code></td><td>同期済み現在時刻を取得して表示（<code>MJ NTP</code> も同様）。<code>mode</code> で出力形式を指定可能</td></tr></tbody></table>
+<hr />
+<h2>5. ファイル保存（内蔵 SPIFFS / SD カード）</h2>
+<h3>内蔵フラッシュ（SPIFFS）</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td>`MJ SAVE [name\</td><td>num]`</td></tr><tr><td>`MJ LOAD [name\</td><td>num]`</td></tr><tr><td>`MJ DELETE &lt;name\</td><td>num&gt;`</td></tr><tr><td><code>MJ FILES</code> / <code>MJ DIR</code></td><td>SPIFFS に保存されているファイル一覧を表示</td></tr></tbody></table>
+<h3>SD カード（SD スロット搭載機種 / SPI 接続時）</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>MJ SDINIT</code></td><td>SD カードを初期化・マウント</td></tr><tr><td>`MJ SDSAVE &lt;name\</td><td>num&gt;`</td></tr><tr><td>`MJ SDLOAD &lt;name\</td><td>num&gt;`</td></tr><tr><td>`MJ SDDEL &lt;name\</td><td>num&gt;`</td></tr><tr><td><code>MJ SDDIR</code> / <code>MJ SDFILES</code></td><td>SD カード内のファイル一覧を表示</td></tr><tr><td><code>MJ SDWRITE &lt;path&gt; &lt;text&gt;</code></td><td>指定ファイルへテキストを書き込み</td></tr><tr><td><code>MJ SDREAD &lt;path&gt;</code></td><td>指定ファイルの内容を読み出して表示</td></tr></tbody></table>
+<hr />
+<h2>6. Web サーバー（Web キーボード）</h2>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>MJ SVR</code> / <code>MJ SERVER</code></td><td>Web サーバーを起動（<code>http://micjack.local/</code> または IP アドレスでアクセス可能）。PC キーボード直入力、スマホ仮想キーボード <code>/ijkbl.html</code> に対応</td></tr><tr><td><code>MJ SVR STOP</code> / <code>MJ SERVER STOP</code></td><td>Web サーバーを停止</td></tr><tr><td><code>MJ KBD</code> / <code>MJ IJKBD</code></td><td>キー入力の送信先を PS/2 信号線（<code>KBD1</code>/<code>KBD2</code>）モードに切り替え（NVS 保存）。<code>IJKBD</code> は <code>RESET</code> 送信も実施</td></tr><tr><td><code>MJ UART</code></td><td>キー入力の送信先を UART（標準）モードに戻す（NVS 保存）</td></tr><tr><td><code>MJ VOL [0..100]</code></td><td>（オーディオ対応機種）音量設定・取得</td></tr></tbody></table>
+<blockquote class="tip">&lt;strong&gt;💡 TIP&lt;/strong&gt;<br />画面付き M5Stack デバイスでは **<code>BtnA</code> を 1.5 秒長押し** することでも Web サーバー（未接続時は SoftAP + 2 段階 QR コード表示）を起動できます。</blockquote>
+<hr />
+<h2>7. BLE キーボード制御（<code>BJ</code> / <code>MJ BT*</code>）</h2>
+<p><code>micjack_m5</code> で Bluetooth Low Energy キーボードを直接接続するためのコマンドです。</p>
+<table><thead><tr><th>コマンド</th><th><code>MJ</code> エイリアス</th><th>説明</th></tr></thead><tbody><tr><td><code>BJ SCAN</code></td><td><code>MJ BTS</code></td><td>周辺の BLE HID キーボードをスキャンして番号付きで一覧表示</td></tr><tr><td><code>BJ CONN &lt;idx&gt;</code></td><td><code>MJ BTC &lt;idx&gt;</code></td><td>スキャン結果の <code>&lt;idx&gt;</code> 番のキーボードに接続（アドレスを保存し次回以降自動再接続）</td></tr><tr><td><code>BJ DISC</code></td><td><code>MJ BTD</code></td><td>接続中の BLE キーボードを切断</td></tr><tr><td><code>BJ FORGET</code></td><td><code>MJ BTF</code></td><td>保存されている自動再接続先キーボード情報を消去</td></tr><tr><td><code>BJ STAT</code></td><td><code>MJ BTL</code></td><td>現在の BLE キーボード接続状態・配列モードを表示</td></tr><tr><td><code>BJ JIS</code></td><td>—</td><td>キー配列を <strong>JIS（日本語 106/109）配列</strong> に設定（保存）</td></tr><tr><td><code>BJ US</code></td><td>—</td><td>キー配列を <strong>US（英語 101/104）配列</strong> に設定（保存）</td></tr></tbody></table>
+<hr />
+<h2>8. Tello ドローン制御コマンド（<code>TJ</code> / <code>FP</code>）</h2>
+<p><code>TJ</code> と <code>FP</code> は同じ動作をします（例：<code>TJ TAKEOFF</code> と <code>FP TAKEOFF</code> は等価）。</p>
+<h3>接続・キュー・状態取得</h3>
+<table><thead><tr><th>コマンド</th><th>説明</th></tr></thead><tbody><tr><td><code>TJ COMMAND</code></td><td>SDK モード開始</td></tr><tr><td><code>TJ CLOSE</code></td><td>UDP ソケットを閉じる</td></tr><tr><td><code>TJ RESON</code> / <code>TJ RESOFF</code></td><td>Tello からの応答文字列を IchigoJam へ返す（ON/OFF）</td></tr><tr><td><code>TJ QCLR</code></td><td>コマンドキューをクリア</td></tr><tr><td><code>TJ QGO</code></td><td>キューに溜めた飛行コマンドを順番に実行</td></tr><tr><td><code>TJ STATE</code></td><td>機体テレメトリ（ポート 8890）を取得</td></tr></tbody></table>
+<h3>飛行・アクション・設定・クエリ</h3>
+<ul><li><strong>離着陸・停止</strong>: <code>TJ TAKEOFF</code>, <code>TJ LAND</code>, <code>TJ EMERGENCY</code>, <code>TJ STOP</code></li><li><strong>移動</strong>: <code>TJ UP &lt;x&gt;</code>, <code>TJ DOWN &lt;x&gt;</code>, <code>TJ LEFT &lt;x&gt;</code>, <code>TJ RIGHT &lt;x&gt;</code>, <code>TJ FORWARD &lt;x&gt;</code>, <code>TJ BACK &lt;x&gt;</code>（<code>20</code>〜<code>500</code> cm）</li><li><strong>短縮表記</strong>: <code>TJ U &lt;x&gt;</code>, <code>TJ D &lt;x&gt;</code>, <code>TJ L &lt;x&gt;</code>, <code>TJ R &lt;x&gt;</code>, <code>TJ F &lt;x&gt;</code>, <code>TJ B &lt;x&gt;</code>, <code>TJ TR &lt;deg&gt;</code>（右回転）, <code>TJ TL &lt;deg&gt;</code>（左回転）, <code>TJ FL &lt;dir&gt;</code>（フリップ）</li><li><strong>回転</strong>: <code>TJ CW &lt;x&gt;</code>, <code>TJ CCW &lt;x&gt;</code>（<code>1</code>〜<code>360</code> 度）</li><li><strong>特殊飛行</strong>: <code>TJ FLIP &lt;l|r|f|b&gt;</code>, <code>TJ GO &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;speed&gt;</code>, <code>TJ CURVE &lt;x1&gt; &lt;y1&gt; &lt;z1&gt; &lt;x2&gt; &lt;y2&gt; &lt;z2&gt; &lt;speed&gt;</code></li><li><strong>設定</strong>: <code>TJ SPEED &lt;10..100&gt;</code>, <code>TJ RC &lt;a&gt; &lt;b&gt; &lt;c&gt; &lt;d&gt;</code>, <code>TJ WIFI &lt;ssid&gt; &lt;pass&gt;</code>, <code>TJ AP &lt;ssid&gt; &lt;pass&gt;</code>, <code>TJ STREAMON</code>, <code>TJ STREAMOFF</code>, <code>TJ MON</code>, <code>TJ MOFF</code>, <code>TJ MDIRECTION &lt;0|1|2&gt;</code></li><li>**ステータス取得 (<code>TJ S ...</code>)**: <code>SPEED</code>, <code>BATTERY</code>, <code>TIME</code>, <code>WIFI</code>, <code>SDK</code>, <code>SN</code>, <code>HEIGHT</code>, <code>TEMP</code>, <code>ATTITUDE</code>, <code>BARO</code>, <code>ACCELERATION</code>, <code>TOF</code></li></ul>
+<hr />
+<ul><li><a href="Manual.html">MicJack マニュアル (Manual)</a></li><li><a href="How_to_program_for_Tello.html">Tello プログラミングガイド</a></li><li><a href="How_to_use_kidspod.html">Kidspod.club の使い方</a></li></ul>
+</div></body></html>

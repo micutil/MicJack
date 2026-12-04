@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MicJack 1.4 for M5Stack — Web Installer</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px 16px 48px; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; line-height:1.6; }
+    .container { max-width:860px; margin:0 auto; }
+    h1 { color:var(--accent); font-size:1.5rem; margin:0 0 6px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin:16px 0; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
+    .opt-btn { text-align:left; background:#0f172a; color:var(--text); border:2px solid var(--border); border-radius:10px; padding:10px 12px; cursor:pointer; }
+    .opt-btn.selected { border-color:var(--accent); background:rgba(56,189,248,0.12); }
+    .opt-name { display:block; font-weight:700; font-size:0.95rem; }
+    .opt-desc { display:block; font-size:0.78rem; color:var(--muted); margin-top:2px; }
+    .inst-box { text-align:center; padding:16px 0 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>MicJack 1.4 for M5Stack — Web Installer</h1>
+    <p style="color:var(--muted);margin-top:0;">IchigoJam 用 Wi-Fi / BLE / Web キーボードアダプター（MixJuice 1.4.1 互換 + Tello + SD + BLE + QR）</p>
+
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:10px;">STEP 1. 機種を選択</div>
+      <div class="grid" id="board-grid">
+        <button class="opt-btn selected" data-board="m5stack_core"><span class="opt-name">M5Stack Core</span><span class="opt-desc">UART TX:17 / RX:16</span></button>
+        <button class="opt-btn" data-board="m5stack_core2"><span class="opt-name">M5Stack Core2</span><span class="opt-desc">UART TX:14 / RX:13</span></button>
+        <button class="opt-btn" data-board="m5stack_cores3"><span class="opt-name">M5Stack CoreS3</span><span class="opt-desc">UART TX:17 / RX:18</span></button>
+        <button class="opt-btn" data-board="m5stickc_plus"><span class="opt-name">M5StickC Plus</span><span class="opt-desc">UART TX:0 / RX:26</span></button>
+        <button class="opt-btn" data-board="m5stickc_plus2"><span class="opt-name">M5StickC Plus2</span><span class="opt-desc">UART TX:0 / RX:26</span></button>
+        <button class="opt-btn" data-board="m5stick_s3"><span class="opt-name">M5StickS3</span><span class="opt-desc">UART TX:43 / RX:44</span></button>
+        <button class="opt-btn" data-board="m5atom"><span class="opt-name">M5Atom Lite / Matrix</span><span class="opt-desc">UART TX:22 / RX:19</span></button>
+        <button class="opt-btn" data-board="m5atom_echo"><span class="opt-name">M5Atom Echo</span><span class="opt-desc">UART TX:21 / RX:25</span></button>
+        <button class="opt-btn" data-board="m5atoms3"><span class="opt-name">M5AtomS3</span><span class="opt-desc">UART TX:6 / RX:5</span></button>
+        <button class="opt-btn" data-board="m5stamp_c3"><span class="opt-name">M5Stamp C3 (初代)</span><span class="opt-desc">UART TX:21 / RX:20</span></button>
+        <button class="opt-btn" data-board="m5stamp_c3u"><span class="opt-name">M5Stamp C3U</span><span class="opt-desc">UART TX:21 / RX:20</span></button>
+        <button class="opt-btn" data-board="m5stamp_s3"><span class="opt-name">M5Stamp S3 / S3A</span><span class="opt-desc">UART TX:43 / RX:44</span></button>
+        <button class="opt-btn" data-board="m5stamp_pico"><span class="opt-name">M5Stamp Pico</span><span class="opt-desc">UART TX:22 / RX:21</span></button>
+        <button class="opt-btn" data-board="m5cardputer"><span class="opt-name">M5Cardputer (初代 V1.0/1.1)</span><span class="opt-desc">UART TX:43 / RX:44</span></button>
+        <button class="opt-btn" data-board="m5cardputer_adv"><span class="opt-name">M5Cardputer-Adv</span><span class="opt-desc">UART TX:43 / RX:44</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:6px;">STEP 2. USB で接続して書き込み（Chrome / Edge）</div>
+      <div id="selected-label" style="color:var(--accent);font-size:0.9rem;"></div>
+      <div class="inst-box">
+        <esp-web-install-button id="installer" manifest="manifests/m5stack_core.json"></esp-web-install-button>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0;">
+        ※ IchigoJam 本体の <code>TXD</code> ↔ M5 の <code>RX</code>、IchigoJam の <code>RXD</code> ↔ M5 の <code>TX</code>、<code>GND</code> ↔ <code>GND</code>（<strong>3.3V 系</strong>、5V 入力禁止）を接続し、IchigoJam 側で <code>BPS 115200</code> を実行して使用してください。
+      </p>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px;">ドキュメント・マニュアル</div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:0.9rem;">
+        <a href="manuals/Manual.html" style="color:var(--accent);text-decoration:none;font-weight:600;">📖 Manual（総合マニュアル）</a>
+        <a href="manuals/MJRefer.html" style="color:var(--accent);text-decoration:none;font-weight:600;">📚 MJRefer（コマンドリファレンス）</a>
+        <a href="manuals/How_to_program_for_Tello.html" style="color:var(--accent);text-decoration:none;font-weight:600;">🚁 Tello プログラミングガイド</a>
+        <a href="manuals/How_to_use_kidspod.html" style="color:var(--accent);text-decoration:none;font-weight:600;">☁️ Kidspod.club の使い方</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    const grid = document.getElementById('board-grid');
+    const inst = document.getElementById('installer');
+    const lbl = document.getElementById('selected-label');
+    function update() {
+      const sel = grid.querySelector('.opt-btn.selected');
+      const id = sel.dataset.board;
+      inst.setAttribute('manifest', `manifests/${id}.json`);
+      lbl.textContent = `選択中: ${sel.querySelector('.opt-name').textContent} (${id})`;
+    }
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.opt-btn');
+      if (!btn) return;
+      grid.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      update();
+    });
+    update();
+  </script>
+</body>
+</html>

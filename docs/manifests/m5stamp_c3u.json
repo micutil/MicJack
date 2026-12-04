@@ -1,0 +1,16 @@
+{
+  "name": "MicJack 1.4 for M5Stamp C3U",
+  "version": "1.4.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "parts": [
+        {
+          "path": "../firmware/m5stamp_c3u_merged.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

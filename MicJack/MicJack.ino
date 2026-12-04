@@ -6,8 +6,6 @@ WebServer
  *  CC BY Michio Ono. http://ijutilities.micutil.com
  *  
  *  *Version Information
- *  2026/11/30  ver 1.3.1   HTTPS対応修正、MJ APL/MJSave/MJSerial/キーボード初期化バグ修正、ボード自動判別改善
- *  2021/ 2/11  ver 1.3.0d2 IchigoJam Rのための調整（USBキーボードに未対応）
  *  2020/ 7/31  ver 1.3.0d1 IchigoJamのプログラムの読み書き機能追加
  *  2020/ 7/12  ver 1.2.4d1 ESP32版SDカード対応
  *  2020/ 7/ 3  ver 1.2.3d4 キーボード信号に関する不具合の修正（再）
@@ -62,7 +60,7 @@ WebServer
   #define useMJLED
   const int connLED=12; //Green
   const int postLED=4;  //同じ
-  #define saveToSD
+  //#define saveToSD
   #ifdef saveToSD
     #include <SD.h>
     const int getLED=4;   //同じ VSPIを使うため
@@ -94,7 +92,7 @@ WebServer
 // M5Stack
 //========================
 #ifdef ARDUINO_M5Stack_ESP32
-  //#define useSD
+  #define useSD
   #ifdef useSD
     #define saveToSD
   #else
@@ -209,7 +207,7 @@ const String ntpServer = "ntp.jst.mfeed.ad.jp";
 MJSerial mjSer;
 //#endif
 
-const String MicJackVer="MicJack-1.3.1";
+const String MicJackVer="MicJack-1.3.0b1";
 const String TelloJackVer="TelloJack-1.0.0b1";
 const String MJVer="MixJuice-1.3.0";
 const int sleepTimeSec = 60;
@@ -235,7 +233,7 @@ typedef struct APCONFIG {
   char homepage[32];
   char softap_ssid[32];
   char softap_pass[32];
-  uint8_t kbd;
+  bool kbd;
   bool useHostKbdCmd;
   bool showForce;//show the result of tello command?;
   bool autoWait;//true=don't wait, false=wait
@@ -243,10 +241,6 @@ typedef struct APCONFIG {
   sspw sp[8];
 };
 APCONFIG apcbuf;
-
-const uint8_t kUARTmode=0;
-const uint8_t kPS2mode=1;
-const uint8_t kUSBmode=3;
 
 String aplist[20];
 String lastSSID="";
@@ -339,9 +333,9 @@ String mySoftAPID="";
 
 /***************** Keybord Input ***************/
 bool kbdInit=false;
-#define usePS2Kbd
+#define useKbd
 #define detectHostKbd //ホストからの送信データ //
-#ifdef usePS2Kbd
+#ifdef useKbd
 #include <ps2dev.h>
 
 #if defined(ARDUINO_ESP32_MODULE) || defined(ARDUINO_M5Stack_ESP32)
@@ -361,7 +355,7 @@ bool kbdInit=false;
 #endif //ARDUINO_ARCH_ESP32
 
 uint8_t enabled =0;               // PS/2 ホスト送信可能状態
-PS2dev ps2key(KB_CLK, KB_DATA); // PS/2デバイス
+PS2dev keyboard(KB_CLK, KB_DATA); // PS/2デバイス
 
 //const uint8_t ijKeyMap[2][272] PROGMEM = {
 uint8_t ijKeyMap[2][272] = {
@@ -400,11 +394,11 @@ uint8_t ijKeyMap[2][272] = {
 #ifdef detectHostKbd
 // PS/2 ホストにack送信
 void ack() {
-  while(ps2key.write(0xFA));
+  while(keyboard.write(0xFA));
 }
 
 // PS/2 ホストから送信されるコマンドの処理
-int ps2keycommand(int command) {
+int keyboardcommand(int command) {
   //mjSer.println(command);
   unsigned char val;
   uint32_t tm;
@@ -412,7 +406,7 @@ int ps2keycommand(int command) {
   switch (command) {
   case 0xFF:
     ack();// Reset: キーボードリセットコマンド。正しく受け取った場合ACKを返す。
-    //ps2key.write(0xAA);
+    //keyboard.write(0xAA);
     break;
   case 0xFE: // 再送要求
     ack();
@@ -433,26 +427,26 @@ int ps2keycommand(int command) {
     break;
   case 0xF3: //set typematic rate/delay : 
     ack();
-    ps2key.read(&val); //do nothing with the rate
+    keyboard.read(&val); //do nothing with the rate
     ack();
     break;
   case 0xF2: //get device id : 
     ack();
-    ps2key.write(0xAB);
-    ps2key.write(0x83);
+    keyboard.write(0xAB);
+    keyboard.write(0x83);
     break;
   case 0xF0: //set scan code set
     ack();
-    ps2key.read(&val); //do nothing with the rate
+    keyboard.read(&val); //do nothing with the rate
     ack();
     break;
   case 0xEE: //echo :キーボードが接続されている場合、キーボードはパソコンへ応答（ECHO Responce）を返す。
     //ack();
-    ps2key.write(0xEE);
+    keyboard.write(0xEE);
     break;
   case 0xED: //set/reset LEDs :キーボードのLEDの点灯/消灯要求。これに続くオプションバイトでLEDを指定する。 
     ack();
-    ps2key.read(&val); //do nothing with the rate
+    keyboard.read(&val); //do nothing with the rate
     ack();
     break;
   }
@@ -460,15 +454,15 @@ int ps2keycommand(int command) {
 #endif //detectHostKbd
 
 void breakKeyCode(uint8_t c) {
-  ps2key.write(0xF0);
-  ps2key.write(c);
+  keyboard.write(0xF0);
+  keyboard.write(c);
 }
  
-#endif //usePS2Kbd
+#endif //useKbd
 
 bool sendKeyCode(int key) {
 
-#ifdef usePS2Kbd
+#ifdef useKbd
 
   if(kbdInit) { //apcbuf.kbd
     //Serial.println(key,DEC);
@@ -484,13 +478,13 @@ bool sendKeyCode(int key) {
       return false;
     }
 
-    if(t==4||t==5) ps2key.write(0x11);
-    if(t==2||t==5) ps2key.write(0x12);
-    if(t==3) ps2key.write(0xE0);
-    ps2key.write(c);
+    if(t==4||t==5) keyboard.write(0x11);
+    if(t==2||t==5) keyboard.write(0x12);
+    if(t==3) keyboard.write(0xE0);
+    keyboard.write(c);
     delay(1);
     
-    if(t==3) ps2key.write(0xE0);
+    if(t==3) keyboard.write(0xE0);
     breakKeyCode(c);
     if(t==2||t==5) breakKeyCode(0x12);
     if(t==4||t==5) breakKeyCode(0x11);
@@ -498,7 +492,7 @@ bool sendKeyCode(int key) {
     return true;
   }
   
-#endif //usePS2Kbd
+#endif //useKbd
 
   mjSer.write(key);
   return false;
@@ -691,8 +685,8 @@ void MakeAtomColorValue() {
   atmLedCol=gn+rn+bn;
 
   //uart or kbd mode & kbd init
-  int32_t umc = (apcbuf.kbd==kUARTmode||(apcbuf.kbd==kPS2mode && kbdInit==false))?255:0; umc=(umc<<16);
-  int32_t kmc = (apcbuf.kbd==kKeyPS2)?255:0; kmc=(kmc<<8);
+  int32_t umc = (apcbuf.kbd==false||(apcbuf.kbd==true&&kbdInit==false))?255:0; umc=(umc<<16);
+  int32_t kmc = (apcbuf.kbd==true)?255:0; kmc=(kmc<<8);
   int32_t kmi = (kbdInit==true)?255:0;
   SetAtomLedColor(1,0,1,1,umc+kmc+kmi);
   
@@ -729,24 +723,6 @@ void IchigoJamAtomLED() {
 }
 #endif //ARDUINO_M5Atom_ESP32
 
-#ifdef usePS2Kbd
-void initKeybord(void) {
-  if(kbdInit) return;
-  if(apcbuf.kbd <= kUARTmode) return;
-
-  bool chk=true;
-  int64_t timeout = (int64_t)millis() + 500;
-  while(ps2key.write(0xAA)!=0) {
-    if((int64_t)millis() > timeout) {
-      chk=false;
-      break;
-    }
-    delay(1);
-  }
-  kbdInit=chk;
-}
-#endif
-
 /************************************
 /************************************
 /************************************
@@ -754,14 +730,30 @@ void initKeybord(void) {
  * Initial Set up
  * 
  ************************************/
-
+ 
 void setup() {
 
   //------------------------
   //Load setting
   LoadAPConfig(); 
   //------------------------
-
+  /*
+  #ifdef useKbd
+  //Keyboard 
+  if(apcbuf.kbd) {
+    unsigned char ck;  // ホストからの送信データ
+    if( (digitalRead(KB_CLK)==LOW) || (digitalRead(KB_DATA) == LOW)) {
+      if(keyboard.read(&ck)==0) {//while(keyboard.read(&ck)) ; //
+        if(ck==0xFF) {
+          keyboardcommand(ck);
+          kbdInit=true;
+        }
+      }
+    }
+  }
+  #endif
+  */
+  
   #if defined(ARDUINO_M5Stack_ESP32) || defined(ARDUINO_M5StickC_ESP32) || defined(ARDUINO_M5StickC_PLUS_ESP32)
     M5.begin();
   #elif defined(ARDUINO_M5Atom_ESP32)
@@ -919,34 +911,26 @@ void setup() {
 
   //===================
   //キーボード接続に関して
-  #ifdef usePS2Kbd
+  #ifdef useKbd
     /* 現在の入力モード */
     //MJ_KBD(apcbuf.kbd);
     //kbdInit=false;
-    initKeybord();
     
   #else
     //Keyboardモードを使わない場合
-    apcbuf.kbd=kUARTmode;
+    apcbuf.kbd=false;
     kbdInit=false;
   
-  #endif //usePS2Kbd
+  #endif //useKbd
 
-  switch(apcbuf.kbd) {
-    case kUARTmode:
-      mjSer.println("'UART Mode");
-      break;
-    case kPS2mode:
-      mjSer.print("'PS2 Keyboard Mode");
-      if(!kbdInit) mjSer.print(" (no active!)");
-      mjSer.println("");
-      break;
-    case kUSBmode:
-      mjSer.print("'USB Keyboard Mode");
-      //if(!kbdInit) mjSer.print(" (no active!)");
-      break;
+  if(apcbuf.kbd) {
+    mjSer.print("'Keyboard Mode");
+    if(!kbdInit) mjSer.print(" (no active!)");
+    mjSer.println(""); delay(200);
+  } else {
+    mjSer.println("'UART Mode");
+    delay(200);
   }
-  delay(200);
   
   #ifdef ARDUINO_M5Atom_ESP32
     MakeAtomColorValue();
@@ -1099,7 +1083,7 @@ void getKeyData(int kb_add) {
         case 0xB6: c=31; break;//down
       }
       //Serial.println(c,HEX);
-      #ifdef usePS2Kbd
+      #ifdef useKbd
       if(kbdInit) {//apcbuf.kbd
         sendKeyCode(c);
       } else {
@@ -1180,13 +1164,13 @@ void loop() {
     ArduinoOTA.handle();
   #endif
 
-  #ifdef usePS2Kbd//#ifdef detectHostKbd
-    if(apcbuf.kbd>kUARTmode) {//if(apcbuf.useHostKbdCmd) {
+  #ifdef useKbd//#ifdef detectHostKbd
+    if(apcbuf.kbd) {//if(apcbuf.useHostKbdCmd) {
       unsigned char ck;  // ホストからの送信データ
       if( (digitalRead(KB_CLK)==LOW) || (digitalRead(KB_DATA) == LOW)) {
-        if(ps2key.read(&ck)==0) { //while(ps2key.read(&ck)) ;
+        if(keyboard.read(&ck)==0) { //while(keyboard.read(&ck)) ;
           if(ck==0xFF) {
-            ps2keycommand(ck);
+            keyboardcommand(ck);
             //if(!kbdInit) mjSer.println("'Kbd input was activated!");
             kbdInit=true;
             #ifdef ARDUINO_M5Atom_ESP32
@@ -1197,7 +1181,7 @@ void loop() {
       }
     }
   #endif//#endif
-
+  
   while (mjMain.available()) {
     if(postmode&&posttype==HTML_POST_QUEST) {
       //Quest用ポストデータ
@@ -1380,9 +1364,6 @@ void doMixJuice() {
   } else if(cs.startsWith("MJ APL")||cs.startsWith("TJ APL")||cs.startsWith("FP APL")) {
     /*** WiFiリスト ***/ MJ_APL();
       
-  } else if(cs.startsWith("MJ APS S")||cs.startsWith("TJ APS S")||cs.startsWith("FP APS S")) {
-   /*** 接続SSID ***/ MJ_APS_S();
-    
   } else if(cs.startsWith("MJ APS")||cs.startsWith("TJ APS")||cs.startsWith("FP APS")) {
    /*** 接続確認 ***/ MJ_APS();
     
@@ -1402,8 +1383,8 @@ void doMixJuice() {
     MJ_HTML(HTML_GET,inStr.substring(7));
    
   } else if(cs.startsWith("MJ GKP ")) {
-    /*** KidspodからプログラムをGET通信 (HTTPS) ****/
-    MJ_HTMLS(HTML_GETS,"kidspod.club/mj/"+inStr.substring(7));
+    /*** KidspodからプログラムをGET通信 ****/
+    MJ_HTML(HTML_GET,"kidspod.club/mj/"+inStr.substring(7));
    
   } else if(cs.startsWith("MJ QGKP ")) {
     /*** KidspodからQuestプログラムをGET通信 ****/
@@ -1418,8 +1399,8 @@ void doMixJuice() {
     MJ_POST_START(HTML_POST,inStr.substring(14));
     
   } else if(cs.startsWith("MJ PKP ")) {
-    /*** KidspodにPOST START通信 (HTTPS) ***/
-    MJ_POST_START(HTML_POSTS,"kidspod.club/mj/"+inStr.substring(7));
+    /*** KidspodにPOST START通信 ***/
+    MJ_POST_START(HTML_POST,"kidspod.club/mj/"+inStr.substring(7));
     /*** リスト表示 ***/
     mjSer.println("LIST\n");
     
@@ -1435,9 +1416,9 @@ void doMixJuice() {
     /*** HTMLS POST通信 ***/
     MJ_POST_START(HTML_POSTS,inStr.substring(15));
     
-  } else if(cs.startsWith("MJ SLEEP")) {
+  } else if(cs.startsWith("MJ SLEEP ")) {
     /*** スリープ ***/
-    MJ_SLEEP(inStr.substring(8));
+    MJ_SLEEP(inStr.substring(9));
     
   } else if(cs.startsWith("MJ MJVER")) {
     /*** バージョン ***/ mjSer.println("'"+MicJackVer);
@@ -1893,11 +1874,6 @@ void LoadAPConfig() {
   }
 
   showForce=apcbuf.showForce;
-
-  #ifdef usePS2Kbd
-    initKeybord();
-  #endif
-  
 }
 
 void SaveAPConfig() { //String tss, String tps, String hp) {
@@ -2013,15 +1989,11 @@ void MJ_APL() {
   int cc;//Bytes of SSID name
   mjSer.println("'Scan Start");
 
-  if (WiFi.status() != WL_CONNECTED) {
-    WiFi.disconnect(false);
-    delay(100);
-  }
   // WiFi.scanNetworks will return the number of networks found
   int n = WiFi.scanNetworks();
   
-  if (n <= 0) {
-    mjSer.println("'No networks found (" + String(n) + ")");
+  if (n == 0) {
+    mjSer.println("'No networks found");
   } else {
     for (int i = 0; i < n; ++i) {
       // Print SSID and RSSI for each network found
@@ -2029,7 +2001,7 @@ void MJ_APL() {
       s=s+WiFi.SSID(i);//+" ("+WiFi.RSSI(i)+")";
       //mjSer.println((WiFi.encryptionType(i) == ENC_TYPE_NONE)?" ":"*");
       mjSer.println(s);
-      delay(50);
+      delay(100);
       if(i<10) aplist[i]=WiFi.SSID(i);
     }
     mjSer.println("");
@@ -2042,11 +2014,6 @@ void MJ_APL() {
  * 戻り値が0の場合は未接続、1の場合は接続中
  * 
 ***************************************/
-
-void MJ_APS_S() {
-  if(WL_CONNECTED==WiFi.status())
-    mjSer.println("'"+lastSSID);
-}
 
 void MJ_APS() {
   if(WL_CONNECTED==WiFi.status())
@@ -2115,15 +2082,14 @@ void MJ_APLAPC() {
  *  WAKE_RFCAL = 1,      // RF_CAL after deep-sleep wake up, there will be large current.
  *  WAKE_NO_RFCAL = 2,   // no RF_CAL after deep-sleep wake up, there will only be small current.
  *  WAKE_RF_DISABLED = 4 // disable RF after deep-sleep wake up, just like modem sleep, there will be the smallest current.
- *  IO16 ピン を RST(リセット) に繋いでおく必要がある。
  *  
 ***************************************/
 
 void MJ_SLEEP(String tss) {
-  tss.trim();
-   
+
   int sc=tss.length();
   if(sc<=0) return;
+  
   int ps=tss.lastIndexOf(" ",sc-1);
   uint32_t ts;
 
@@ -2135,6 +2101,7 @@ void MJ_SLEEP(String tss) {
     ts=(uint32_t)tss.substring(0,ps).toInt(); //mjSer.println(tss.substring(0,ps));
     wm=(RFMode)tss.substring(ps+1).toInt(); //mjSer.println(tss.substring(ps+1));
   }
+  
   ESP.deepSleep(ts,wm);
   #endif
 }
@@ -2367,9 +2334,9 @@ void MJ_HTML(int type, String addr) {
               switch(c){
                 case 0: case '\r':
                   break;
-                case '\n': mjSer.print('\n'); //delay(spn);
+                case '\n': mjSer.print('\n'); delay(spn);
                   break;
-                default: mjSer.print(c); //delay(spw);
+                default: mjSer.print(c); delay(spw);
                   break;
               }
               break;
@@ -2478,9 +2445,6 @@ void MJ_HTMLS(int type, String addr) {
   
   //------セキュアーなせつぞく-----
   WiFiClientSecure client;
-#if !defined(ARDUINO_ESP8266_MODULE)
-  client.setInsecure();
-#endif
   if(!client.connect(httpServer.c_str(), port)) {
     return;
   }
@@ -2569,7 +2533,8 @@ void MJ_HTMLS(int type, String addr) {
         while(client.available()){
           String line = client.readStringUntil('\n');
           mjSer.print(line);
-          mjSer.print('\n'); delay(spn);
+          mjSer.print('\n');
+          delay(spn);
         }
       } else {
         while(client.available()){
@@ -2580,10 +2545,12 @@ void MJ_HTMLS(int type, String addr) {
           case '\r':
             break;
           case '\n':
-            mjSer.print('\n'); delay(spn);
+            mjSer.print('\n');
+            delay(spn);
             break;
           default:
-            mjSer.print(c); delay(spw);
+            mjSer.print(c);
+            delay(spw);
             break;
           }
         }
@@ -2890,33 +2857,21 @@ void MJ_IJKBD() {
  *  MJ_KBD
  *  データー入力モード
  *  0: UART
- *  1: PS2
- *  2: USB
+ *  1: Keyboard
  *  
 ***************************************/
 
-void MJ_KBD(uint8_t m) {
+void MJ_KBD(bool m) {
   
   if(apcbuf.kbd!=m) {
     apcbuf.kbd=m;
     SaveAPConfig();
   }
 
-  switch(m) {
-    case kUARTmode:
-      mjSer.println("'UART Mode");
-      break;
-    case kPS2mode:
-      mjSer.println("'PS2 Keyboard Mode");
-      break;
-    case kUSBmode:
-      mjSer.println("'USB keyboard Mode");
-      break;
-  }
-
-  #ifdef usePS2Kbd
-    initKeybord();
-  #endif
+  if(m)
+    mjSer.println("'Keyboard Mode");
+  else
+    mjSer.println("'UART Mode");
 
   #ifdef ARDUINO_M5Atom_ESP32
     MakeAtomColorValue();
@@ -3138,7 +3093,7 @@ bool handleFileRead(String path){
       ijc.replace("%3Cbr /%3E","\n");
       ijc.replace("%3Cbr%3E","\n");
       
-    #ifdef usePS2Kbd
+    #ifdef useKbd
       if(kbdInit) { //apcbuf.kbd
         if(ijc.startsWith("CLS")) {
           sendKeyCode(0x101);
@@ -3173,7 +3128,7 @@ bool handleFileRead(String path){
     } else if(path.indexOf("/ijctr/")==0) {
       int keyval=path.substring(7).toInt();
       mjSer.write(keyval);
-      delay(10); mjSer.write(keyval);
+      delay(10);mjSer.write(keyval);
       
     } else if(path.indexOf("/mjcmd/")==0) {
       inStr=path.substring(7);
@@ -3254,7 +3209,7 @@ void MJ_UDP_ReadPacket() {
     udp.read(packetBuffer, (rlen > UDP_PACKET_SIZE) ? UDP_PACKET_SIZE : rlen);
     //mjSer.print("'");
     for (int i=0; i<rlen; i++){
-      #ifdef usePS2Kbd
+      #ifdef useKbd
         if(kbdInit) { //apcbuf.kbd
           sendKeyCode(packetBuffer[i]);
         } else {
