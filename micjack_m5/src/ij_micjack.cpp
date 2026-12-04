@@ -1225,6 +1225,14 @@ static void mj_handle_command(const String& cmd_raw) {
     String id = arg.substring(4);
     id.trim();
     mj_http_get("kidspod.club/mj/" + id, true);
+  } else if (argU == "GSP") {
+    mj_http_get("https://micutil.github.io/MicJack/samples/index.txt", true);
+  } else if (argU.startsWith("GSP ")) {
+    String name = arg.substring(4);
+    name.trim();
+    name.toLowerCase();
+    if (!name.endsWith(".bas") && !name.endsWith(".txt")) name += ".bas";
+    mj_http_get("https://micutil.github.io/MicJack/samples/" + name, true);
   } else if (argU.startsWith("PKP ")) {
     String id = arg.substring(4);
     id.trim();

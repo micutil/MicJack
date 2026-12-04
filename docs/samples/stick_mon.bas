@@ -1,0 +1,8 @@
+NEW
+10 'StickC / StickS3 Mini Monitor
+20 M5.DISP 2
+30 @LOOP
+40 CLS:?"STICK MONITOR"
+50 ?"BTN:";BTN();" ANA:";ANA(0)
+60 LED BTN()
+70 WAIT 10:GOTO @LOOP

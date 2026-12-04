@@ -236,6 +236,20 @@ IchigoJam 側で `BPS 115200` を設定したあと、`?"..."` でコマンド�
    - **スマホ**：画面内の **「IchigoJam KB」** ボタン（`/ijkbl.html`）を押すと IchigoJam 用の仮想キーボードが表示されます。
    - ※ `micjack_m5` は外付け IchigoJam と UART（115200bps）で接続する方式のため、IchigoJam 本体の VRAM 全画面ドットミラーリング機能はありません。
 
+#### 各機種の `BtnA`（1.5 秒長押しで QR / SoftAP 起動）の場所
+| 機種 | ボタンの物理位置 | GPIO |
+|---|---|---|
+| **M5Stack Core** | 正面液晶下の **一番左の物理ボタン** | `G39` |
+| **M5Stack Core2 / CoreS3** | 画面下枠の **左の赤丸タッチエリア** | タッチ `BtnA` |
+| **M5StickC Plus / Plus2** | 正面液晶下の **`M5` ロゴボタン** | `G37` |
+| **M5StickS3** | 正面液晶下の **フロントボタン (`KEY1`)** | `G11` |
+| **M5Atom Lite / Matrix / Echo** | **本体天面（LED/マトリクス面）全体** | `G39` |
+| **M5AtomS3** | **正面の液晶パネル全体** | `G41` |
+| **M5Stamp C3 / C3U / Pico** | **基板中央の小さな押しボタン** | `G3` / `G9` / `G39` |
+| **M5Stamp S3 / S3A** | **基板上の小さな押しボタン** | `G0` |
+| **M5Cardputer / Cardputer-Adv** | 本体側面（USB-C・電源側）の **`G0` 物理ボタン** | `G0` |
+| **汎用 ESP32 / S3 / C3** | 基板上の **`BOOT` ボタン** | `G0` / `G0` / `G9` |
+
 
 ## コマンド一覧
 

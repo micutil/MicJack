@@ -69,6 +69,7 @@ IchigoJam BASIC のプログラムや Web データを取得・送信します�
 |---|---|
 | `MJ GKP <id>` | `kidspod.club` のプログラム番号 `<id>` を取得して IchigoJam に読み込む |
 | `MJ PKP <id>:<pass>` | `kidspod.club` へのアップロードを開始（続けて `LIST` → `?"MJ POST END`） |
+| `MJ GSP [<name>]` | GitHub 上の公式サンプルプログラム一覧を表示（引数なし）、または指定サンプル（`.bas`）を取得して読み込む |
 
 ---
 
