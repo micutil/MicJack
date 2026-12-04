@@ -49,6 +49,11 @@
     <div class="card">
       <div style="font-weight:700;margin-bottom:6px;">STEP 2. USB で接続して書き込み（Chrome / Edge）</div>
       <div id="selected-label" style="color:var(--accent);font-size:0.9rem;"></div>
+      <label style="display:inline-flex;align-items:center;gap:8px;margin:10px 0 4px;cursor:pointer;font-size:0.9rem;">
+        <input type="checkbox" id="keep-nvs" checked style="width:16px;height:16px;accent-color:var(--accent);" />
+        <span><strong>Wi-Fi / BLE 設定を残す</strong>（NVS 領域 <code>0x9000-0xDFFF</code> を保護してアップデート）</span>
+      </label>
+      <div id="nvs-status" style="font-size:0.8rem;color:var(--muted);"></div>
       <div class="inst-box">
         <esp-web-install-button id="installer" manifest="manifests/m5stack_core.json"></esp-web-install-button>
       </div>
@@ -71,11 +76,65 @@
     const grid = document.getElementById('board-grid');
     const inst = document.getElementById('installer');
     const lbl = document.getElementById('selected-label');
-    function update() {
+    const keepNvsEl = document.getElementById('keep-nvs');
+    const nvsStatusEl = document.getElementById('nvs-status');
+    let activeBlobUrls = [];
+    let reqSeq = 0;
+
+    function revokeBlobs() {
+      activeBlobUrls.forEach(u => URL.revokeObjectURL(u));
+      activeBlobUrls = [];
+    }
+
+    async function update() {
+      const seq = ++reqSeq;
       const sel = grid.querySelector('.opt-btn.selected');
       const id = sel.dataset.board;
-      inst.setAttribute('manifest', `manifests/${id}.json`);
+      const manifestPath = `manifests/${id}.json`;
       lbl.textContent = `選択中: ${sel.querySelector('.opt-name').textContent} (${id})`;
+
+      if (!keepNvsEl.checked) {
+        revokeBlobs();
+        inst.setAttribute('manifest', manifestPath);
+        nvsStatusEl.textContent = '初期化モード: NVS 設定領域も含めて丸ごと書き込みます';
+        return;
+      }
+
+      nvsStatusEl.textContent = 'NVS 保護用マニフェストを準備中...';
+      try {
+        const mRes = await fetch(manifestPath);
+        const manifest = await mRes.json();
+        const binRel = manifest.builds[0].parts[0].path;
+        const binUrl = new URL(binRel, new URL(manifestPath, location.href)).href;
+        const bRes = await fetch(binUrl);
+        const buf = await bRes.arrayBuffer();
+        if (seq !== reqSeq) return;
+
+        revokeBlobs();
+        const bootOff = (manifest.builds[0].chipFamily === 'ESP32') ? 0x1000 : 0x0;
+        const part1Url = URL.createObjectURL(new Blob([buf.slice(bootOff, 0x9000)], { type: 'application/octet-stream' }));
+        const part2Url = URL.createObjectURL(new Blob([buf.slice(0xe000)], { type: 'application/octet-stream' }));
+        const dynManifest = {
+          name: manifest.name,
+          version: manifest.version,
+          new_install_prompt_erase: false,
+          builds: [{
+            chipFamily: manifest.builds[0].chipFamily,
+            parts: [
+              { path: part1Url, offset: bootOff },
+              { path: part2Url, offset: 0xe000 }
+            ]
+          }]
+        };
+        const dynUrl = URL.createObjectURL(new Blob([JSON.stringify(dynManifest)], { type: 'application/json' }));
+        activeBlobUrls.push(part1Url, part2Url, dynUrl);
+        inst.setAttribute('manifest', dynUrl);
+        nvsStatusEl.textContent = '設定保護モード準備完了（Wi-Fi / BLE 設定は保持されます）';
+      } catch (err) {
+        if (seq !== reqSeq) return;
+        inst.setAttribute('manifest', manifestPath);
+        nvsStatusEl.textContent = '通常モードで準備（保護モード読込失敗時は丸ごと書込になります）';
+      }
     }
     grid.addEventListener('click', (e) => {
       const btn = e.target.closest('.opt-btn');
@@ -84,6 +143,7 @@
       btn.classList.add('selected');
       update();
     });
+    keepNvsEl.addEventListener('change', update);
     update();
   </script>
 </body>

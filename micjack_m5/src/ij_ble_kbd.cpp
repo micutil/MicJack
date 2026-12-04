@@ -147,10 +147,10 @@ static void hid_notify_cb(BLERemoteCharacteristic* pChar, uint8_t* pData, size_t
   (void)isNotify;
   if (!pData || len < 3) return;
 
-  // Standard Boot Keyboard report: 8 bytes [mod, reserved, k0..k5]
-  // Some BLE keyboards send 7 bytes or include Report ID prefix; handle >=8 standard cleanly
+  // Standard Boot Keyboard report: 8 bytes [mod, reserved(0), k0..k5]
+  // Some BLE keyboards omit reserved byte and start keys at pData[1] even when len>=8.
   uint8_t mod = pData[0];
-  int key_start = (len >= 8) ? 2 : 1;
+  int key_start = (len >= 8 && pData[1] == 0) ? 2 : 1;
   int key_count = (int)len - key_start;
   if (key_count > 6) key_count = 6;
 
@@ -207,25 +207,44 @@ class IJBLEClientCallbacks : public BLEClientCallbacks {
   }
 };
 
-static void ensure_ble_init(void) {
-  if (g_ble_inited) return;
+static bool g_ble_scan_req = false;
+
+static bool ensure_ble_init(void) {
+  if (g_ble_inited) return true;
+  uint32_t free_heap = ESP.getFreeHeap();
+  uint32_t max_alloc = ESP.getMaxAllocHeap();
+  if (free_heap < 65000 || max_alloc < 32000) {
+    reply_comment("ERR: BLE LOW MEM (free=" + String(free_heap) + " max=" + String(max_alloc) + ")");
+    return false;
+  }
   BLEDevice::init("IchigoJam-M5");
+  if (!btStarted() || !BLEDevice::getInitialized()) {
+    reply_comment("ERR: BLE INIT FAIL (free=" + String(ESP.getFreeHeap()) + ")");
+    return false;
+  }
   BLEDevice::setEncryptionLevel(ESP_BLE_SEC_ENCRYPT);
   BLESecurity* pSec = new BLESecurity();
-  pSec->setAuthenticationMode(ESP_LE_AUTH_BOND);
-  pSec->setCapability(ESP_IO_CAP_NONE);
-  pSec->setInitEncryptionKey(ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK);
+  if (pSec) {
+    pSec->setAuthenticationMode(ESP_LE_AUTH_BOND);
+    pSec->setCapability(ESP_IO_CAP_NONE);
+    pSec->setInitEncryptionKey(ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK);
+  }
   g_ble_inited = true;
+  return true;
 }
 
 static bool ble_connect_addr(const String& addrStr, uint8_t addrType, bool silent) {
-  ensure_ble_init();
+  if (!ensure_ble_init()) return false;
   if (g_pClient && g_pClient->isConnected()) {
     g_pClient->disconnect();
     delay(100);
   }
   if (!g_pClient) {
     g_pClient = BLEDevice::createClient();
+    if (!g_pClient) {
+      if (!silent) reply_comment("ERR: BLE CLIENT FAIL");
+      return false;
+    }
     g_pClient->setClientCallbacks(new IJBLEClientCallbacks());
   }
 
@@ -286,12 +305,16 @@ static bool ble_connect_addr(const String& addrStr, uint8_t addrType, bool silen
 }
 
 static void ble_do_scan(void) {
-  ensure_ble_init();
+  if (!ensure_ble_init()) return;
   reply_comment("BT SCANNING (4s)...");
   BLEScan* pScan = BLEDevice::getScan();
+  if (!pScan) {
+    reply_comment("ERR: BLE SCAN NULL");
+    return;
+  }
   pScan->setActiveScan(true);
-  pScan->setInterval(100);
-  pScan->setWindow(99);
+  pScan->setInterval(160);
+  pScan->setWindow(80);
 #if defined(ESP_ARDUINO_VERSION) && (ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0))
   BLEScanResults* pRes = pScan->start(4, false);
   BLEScanResults& res = *pRes;
@@ -336,6 +359,10 @@ void ij_ble_kbd_init(void) {
 }
 
 void ij_ble_kbd_loop(void) {
+  if (g_ble_scan_req) {
+    g_ble_scan_req = false;
+    ble_do_scan();
+  }
   // Flush queued keys from BLE callback
   while (g_ble_q_head != g_ble_q_tail) {
     uint8_t ch = g_ble_q[g_ble_q_tail];
@@ -392,7 +419,7 @@ void ij_ble_kbd_handle_cmd(const String& rawSub) {
     }
     reply_comment("BT KBD: US");
   } else if (subU == "SCAN" || subU == "S") {
-    ble_do_scan();
+    g_ble_scan_req = true;
   } else if (subU == "DISC" || subU == "D") {
     g_bt_auto_reconnect = false;
     if (g_pClient && g_pClient->isConnected()) {
