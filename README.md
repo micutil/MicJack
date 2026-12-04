@@ -22,14 +22,14 @@ CC BY Michio Ono (Micono Utilities)
 - M5Stack / M5StickC / M5Atom / 全機種で、CardKBユニット（`0x5F` 自動認識）やFACESを使った文字入力
 - SPIFFSやSDにIchigoJamのプログラムを保存できます
 
-**詳しい説明書は [Manual/Manual.md](Manual/Manual.md)（[HTML版](Manual/Manual.html)）や [Manual/MJRefer.md](Manual/MJRefer.md)（[HTML版](Manual/MJRefer.html)）をご覧ください。**
+**詳しい説明書は [Manual/Manual.md](Manual/Manual.md)（[HTML版](https://micutil.github.io/MicJack/manuals/Manual.html)）や [Manual/MJRefer.md](Manual/MJRefer.md)（[HTML版](https://micutil.github.io/MicJack/manuals/MJRefer.html)）をご覧ください。**
 
 ### マニュアル・ドキュメント一覧
-- **[MicJack マニュアル (Manual)](Manual/Manual.md)** / [HTML版](Manual/Manual.html)
-- **[MicJack コマンドリファレンス (MJRefer)](Manual/MJRefer.md)** / [HTML版](Manual/MJRefer.html)
-- **[Tello プログラミングガイド](Manual/How_to_program_for_Tello.md)** / [HTML版](Manual/How_to_program_for_Tello.html)
-- **[Kidspod.club の使い方](Manual/How_to_use_kidspod.md)** / [HTML版](Manual/How_to_use_kidspod.html)
-- **[Web インストーラー (Chrome / Edge)](docs/index.html)**
+- **[MicJack マニュアル (Manual)](Manual/Manual.md)** / [HTML版](https://micutil.github.io/MicJack/manuals/Manual.html)
+- **[MicJack コマンドリファレンス (MJRefer)](Manual/MJRefer.md)** / [HTML版](https://micutil.github.io/MicJack/manuals/MJRefer.html)
+- **[Tello プログラミングガイド](Manual/How_to_program_for_Tello.md)** / [HTML版](https://micutil.github.io/MicJack/manuals/How_to_program_for_Tello.html)
+- **[Kidspod.club の使い方](Manual/How_to_use_kidspod.md)** / [HTML版](https://micutil.github.io/MicJack/manuals/How_to_use_kidspod.html)
+- **[Web インストーラー (Chrome / Edge)](https://micutil.github.io/MicJack/)**
 
 ### ディレクトリ構成
 
@@ -146,7 +146,7 @@ v1.0.1b1 (2018/10/8)
 ## バイナリーのインストール
 
 ### Web インストーラを使う場合（v1.4.0 / M5Stack 全15機種対応）
-1. Google Chrome または Microsoft Edge で **[Web インストーラー (`docs/index.html`)](docs/index.html)** を開きます。
+1. Google Chrome または Microsoft Edge で **[Web インストーラー](https://micutil.github.io/MicJack/)** を開きます。
 2. 機種を選択し、USB 接続した M5Stack へそのまま書き込みます（専用アプリ不要）。
 3. IchigoJam 本体の `TXD` ↔ M5 の `RX`、IchigoJam の `RXD` ↔ M5 の `TX`、`GND` ↔ `GND`（**3.3V 系・5V 入力厳禁**）を接続し、IchigoJam 側で `BPS 115200` を実行して使用します。
 

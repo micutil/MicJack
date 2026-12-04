@@ -21,7 +21,7 @@
 
 PC（Google Chrome または Microsoft Edge）と USB ケーブルがあれば、Arduino IDE の環境構築なしでそのまま書き込めます。
 
-1. **[MicJack Web Installer](../docs/index.html)** を Chrome / Edge で開きます。
+1. **[MicJack Web Installer](https://micutil.github.io/MicJack/)** を Chrome / Edge で開きます。
 2. お使いの機種を選択し、USB ケーブルで接続して **「INSTALL」** をクリックします。
 3. IchigoJam 本体と以下のように配線します（クロス接続）。
    - IchigoJam `TXD` ↔ M5 / ESP32 の `RX`
@@ -189,7 +189,7 @@ M5Stack 製の **CardKB（Unit CardKB / I2C アドレス `0x5F`）** を各機�
 4. Web キーボード用の HTML / 画像ファイル（`data/` フォルダ内の `ijkbl.html`, `ijkbll.html`, `ijkbs.html`, `ijkbsl.html` 等）を **ESP8266 Sketch Data Upload** ツールで SPIFFS へアップロードします。
 
 > [!TIP]
-> 従来の ESPWriter バイナリアプリ（`Install/` / `Installer/`）は配布を終了し、M5Stack / ESP32 シリーズ向けにはブラウザだけで完結する **[Web インストーラー](../docs/index.html)** に移行しました。
+> 従来の ESPWriter バイナリアプリ（`Install/` / `Installer/`）は配布を終了し、M5Stack / ESP32 シリーズ向けにはブラウザだけで完結する **[Web インストーラー](https://micutil.github.io/MicJack/)** に移行しました。
 
 ---
 
