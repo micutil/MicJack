@@ -15,6 +15,7 @@
 #include <time.h>
 #include <esp_sleep.h>
 #include <esp_system.h>
+#include <esp_wifi.h>
 
 static bool mj_decode_hex(const String& hex, String& out) {
   if ((hex.length() % 2) != 0) return false;
@@ -202,8 +203,18 @@ static String resolve_sd_path(const String& rawName) {
 }
 #endif
 
+static bool g_apl_request = false;
+static bool g_apl_scanning = false;
+static uint32_t g_apl_scan_start_ms = 0;
+
 static void ensure_wifi_sta(void) {
-  if (WiFi.getMode() != WIFI_STA && WiFi.getMode() != WIFI_AP_STA) {
+  wifi_mode_t m = WiFi.getMode();
+  if (m == WIFI_AP || m == WIFI_AP_STA) {
+    if (m != WIFI_AP_STA) {
+      WiFi.mode(WIFI_AP_STA);
+      delay(100);
+    }
+  } else if (m != WIFI_STA) {
     WiFi.mode(WIFI_STA);
     delay(100);
   }
@@ -682,8 +693,8 @@ static void mj_start_mdns(void) {
 
 static void mj_start_web_server(bool silent = false) {
   if (WiFi.status() != WL_CONNECTED) {
-    if (WiFi.getMode() != WIFI_AP && WiFi.getMode() != WIFI_AP_STA) {
-      WiFi.mode(WIFI_AP);
+    if (WiFi.getMode() != WIFI_AP_STA) {
+      WiFi.mode(WIFI_AP_STA);
     }
     if (!g_softap_active) {
       WiFi.softAP("IchigoJam-M5");
@@ -1060,27 +1071,7 @@ static void mj_handle_command(const String& cmd_raw) {
     WiFi.disconnect(false);
     mj_reply_comment("DISCONNECTED");
   } else if (argU == "APL") {
-    ensure_wifi_sta();
-    if (WiFi.status() != WL_CONNECTED) {
-      WiFi.disconnect(false);
-      delay(100);
-    }
-    int n = WiFi.scanNetworks();
-    if (n <= 0) {
-      mj_reply_comment("NO AP (" + String(n) + ")");
-    } else {
-      for (int i = 0; i < 10; i++) g_aplist[i] = "";
-      for (int i = 0; i < n && i < 16; i++) {
-        String s = WiFi.SSID(i);
-        if (i < 10) {
-          g_aplist[i] = s;
-          mj_reply_comment(String(i) + ":" + s + " (" + String(WiFi.RSSI(i)) + "dBm)");
-        } else {
-          mj_reply_comment(s + " (" + String(WiFi.RSSI(i)) + "dBm)");
-        }
-      }
-    }
-    WiFi.scanDelete();
+    g_apl_request = true;
   } else if (argU.startsWith("APC ")) {
     String rest = arg.substring(4);
     rest.trim();
@@ -1673,6 +1664,61 @@ void ij_micjack_init(void) {
 void ij_micjack_loop(void) {
   ij_ps2_poll();
   ij_ble_kbd_loop();
+  if (g_apl_request && !g_apl_scanning) {
+    g_apl_request = false;
+    ensure_wifi_sta();
+    if (WiFi.status() != WL_CONNECTED) {
+      WiFi.disconnect(false);
+      uint32_t wt = millis();
+      while (millis() - wt < 500) {
+        wl_status_t st = WiFi.status();
+        if (st == WL_DISCONNECTED || st == WL_IDLE_STATUS || st == WL_NO_SSID_AVAIL) break;
+        delay(20);
+      }
+    }
+    WiFi.scanDelete();
+    g_apl_scanning = true;
+    g_apl_scan_start_ms = millis();
+    int r = WiFi.scanNetworks(true);
+    if (r == WIFI_SCAN_FAILED) {
+      wifi_scan_config_t cfg = {};
+      cfg.scan_type = WIFI_SCAN_TYPE_ACTIVE;
+      cfg.scan_time.active.min = 100;
+      cfg.scan_time.active.max = 300;
+      esp_err_t err = esp_wifi_scan_start(&cfg, false);
+      if (err == ESP_OK) {
+        r = WIFI_SCAN_RUNNING;
+      } else {
+        g_apl_scanning = false;
+        mj_reply_comment(String("NO AP (-2 ") + esp_err_to_name(err) + " m=" + String((int)WiFi.getMode()) + " s=" + String((int)WiFi.status()) + ")");
+      }
+    }
+  }
+  if (g_apl_scanning) {
+    int n = WiFi.scanComplete();
+    if (n >= 0) {
+      g_apl_scanning = false;
+      if (n == 0) {
+        mj_reply_comment("NO AP (0)");
+      } else {
+        for (int i = 0; i < 10; i++) g_aplist[i] = "";
+        for (int i = 0; i < n && i < 16; i++) {
+          String s = WiFi.SSID(i);
+          if (i < 10) {
+            g_aplist[i] = s;
+            mj_reply_comment(String(i) + ":" + s + " (" + String(WiFi.RSSI(i)) + "dBm)");
+          } else {
+            mj_reply_comment(s + " (" + String(WiFi.RSSI(i)) + "dBm)");
+          }
+        }
+      }
+      WiFi.scanDelete();
+    } else if (n == WIFI_SCAN_FAILED || (millis() - g_apl_scan_start_ms > 12000)) {
+      g_apl_scanning = false;
+      WiFi.scanDelete();
+      mj_reply_comment("NO AP (" + String(n) + ")");
+    }
+  }
   if (g_web_svr) {
     g_web_svr->handleClient();
   }
