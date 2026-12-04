@@ -7,7 +7,7 @@
 
 #if IJ_IS_CARDPUTER
 #include <M5Cardputer.h>
-#elif IJ_HAS_LCD || defined(IJ_USE_M5_SPEAKER)
+#elif IJ_HAS_LCD
 #include <M5Unified.h>
 #endif
 
@@ -269,7 +269,7 @@ void setup() {
   cfg.fallback_board = m5::board_t::board_M5Cardputer;
 #endif
   M5Cardputer.begin(cfg, true);
-#elif IJ_HAS_LCD || defined(IJ_USE_M5_SPEAKER)
+#elif IJ_HAS_LCD
   auto cfg = M5.config();
 #ifdef ARDUINO_m5stack_atoms3
   cfg.fallback_board = m5::board_t::board_M5AtomS3;
@@ -345,7 +345,7 @@ void loop() {
     if (status.enter) ij_push_key('\n');
     if (status.tab) ij_push_key('\t');
   }
-#elif IJ_HAS_LCD || defined(IJ_USE_M5_SPEAKER)
+#elif IJ_HAS_LCD
   M5.update();
 #endif
 

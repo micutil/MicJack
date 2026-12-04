@@ -219,7 +219,7 @@ static void ensure_wifi_sta(void) {
     }
   } else if (m != WIFI_STA) {
     WiFi.mode(WIFI_STA);
-    delay(100);
+    delay(250);
   }
 }
 
@@ -721,15 +721,15 @@ static void mj_start_web_server(bool silent = false) {
   if (WiFi.status() != WL_CONNECTED) {
     g_auto_sta_pending = false;
     g_auto_reg_scanning = false;
-    WiFi.setAutoReconnect(false);
-    WiFi.disconnect(false);
-    delay(50);
     if (WiFi.getMode() != WIFI_AP_STA) {
       WiFi.mode(WIFI_AP_STA);
+      delay(200);
     }
-    if (!g_softap_active) {
-      WiFi.softAP("IchigoJam-M5");
-      g_softap_active = true;
+    WiFi.setAutoReconnect(false);
+    WiFi.disconnect(false);
+    delay(100);
+    if (!g_softap_active || WiFi.softAPSSID().length() == 0) {
+      g_softap_active = WiFi.softAP("IchigoJam-M5");
     }
     g_svr_started_ap = true;
     delay(150);
@@ -1688,6 +1688,9 @@ void ij_micjack_init(void) {
       WiFi.begin(ssid.c_str(), pwd.c_str());
       g_auto_sta_pending = true;
       g_auto_sta_start_ms = millis();
+    } else {
+      WiFi.mode(WIFI_STA);
+      WiFi.setAutoReconnect(false);
     }
   }
   ij_ps2_init(IJ_KB_CLK, IJ_KB_DATA);
@@ -1777,17 +1780,17 @@ void ij_micjack_loop(void) {
     g_apl_scan_start_ms = millis();
     int r = WiFi.scanNetworks(true);
     if (r == WIFI_SCAN_FAILED) {
+      delay(300);
+      r = WiFi.scanNetworks(true);
+    }
+    if (r == WIFI_SCAN_FAILED) {
       wifi_scan_config_t cfg = {};
       cfg.scan_type = WIFI_SCAN_TYPE_ACTIVE;
       cfg.scan_time.active.min = 100;
       cfg.scan_time.active.max = 300;
       esp_err_t err = esp_wifi_scan_start(&cfg, false);
-      if (err == ESP_OK) {
-        r = WIFI_SCAN_RUNNING;
-      } else {
-        g_apl_scanning = false;
-        mj_reply_comment(String("NO AP (-2 ") + esp_err_to_name(err) + " m=" + String((int)WiFi.getMode()) + " s=" + String((int)WiFi.status()) + ")");
-      }
+      g_apl_scanning = false;
+      mj_reply_comment(String("NO AP (-2 ") + esp_err_to_name(err) + " m=" + String((int)WiFi.getMode()) + " s=" + String((int)WiFi.status()) + ")");
     }
   }
   if (g_apl_scanning) {

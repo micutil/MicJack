@@ -1,13 +1,6 @@
 #include "ij_ble_kbd.h"
 #include <Preferences.h>
-#include <BLEDevice.h>
-#include <BLEUtils.h>
-#include <BLEScan.h>
-#include <BLEClient.h>
-#include <BLERemoteService.h>
-#include <BLERemoteCharacteristic.h>
-#include <BLESecurity.h>
-#include <esp_arduino_version.h>
+#include <NimBLEDevice.h>
 
 extern "C" {
   void ij_push_key(unsigned char ch);
@@ -22,7 +15,7 @@ static uint8_t g_saved_type = 0; // BLE_ADDR_TYPE_PUBLIC=0, RANDOM=1
 static String g_connected_name = "";
 static bool g_jis_mode = false; // false=US, true=JIS
 
-static BLEClient* g_pClient = nullptr;
+static NimBLEClient* g_pClient = nullptr;
 
 // Scan results cache (max 12)
 static const int kMaxScan = 12;
@@ -142,7 +135,7 @@ static uint8_t hid_to_ij_key(uint8_t mod, uint8_t usage) {
   }
 }
 
-static void hid_notify_cb(BLERemoteCharacteristic* pChar, uint8_t* pData, size_t len, bool isNotify) {
+static void hid_notify_cb(NimBLERemoteCharacteristic* pChar, uint8_t* pData, size_t len, bool isNotify) {
   (void)pChar;
   (void)isNotify;
   if (!pData || len < 3) return;
@@ -194,12 +187,12 @@ static void hid_notify_cb(BLERemoteCharacteristic* pChar, uint8_t* pData, size_t
   }
 }
 
-class IJBLEClientCallbacks : public BLEClientCallbacks {
-  void onConnect(BLEClient* pclient) override {
+class IJBLEClientCallbacks : public NimBLEClientCallbacks {
+  void onConnect(NimBLEClient* pclient) override {
     (void)pclient;
     g_bt_connected = true;
   }
-  void onDisconnect(BLEClient* pclient) override {
+  void onDisconnect(NimBLEClient* pclient) override {
     (void)pclient;
     g_bt_connected = false;
     memset(g_prev_keys, 0, sizeof(g_prev_keys));
@@ -213,22 +206,19 @@ static bool ensure_ble_init(void) {
   if (g_ble_inited) return true;
   uint32_t free_heap = ESP.getFreeHeap();
   uint32_t max_alloc = ESP.getMaxAllocHeap();
-  if (free_heap < 65000 || max_alloc < 32000) {
+  if (free_heap < 35000 || max_alloc < 16000) {
     reply_comment("ERR: BLE LOW MEM (free=" + String(free_heap) + " max=" + String(max_alloc) + ")");
     return false;
   }
-  BLEDevice::init("IchigoJam-M5");
-  if (!btStarted() || !BLEDevice::getInitialized()) {
+  NimBLEDevice::init("IchigoJam-M5");
+  if (!NimBLEDevice::getInitialized()) {
     reply_comment("ERR: BLE INIT FAIL (free=" + String(ESP.getFreeHeap()) + ")");
     return false;
   }
-  BLEDevice::setEncryptionLevel(ESP_BLE_SEC_ENCRYPT);
-  BLESecurity* pSec = new BLESecurity();
-  if (pSec) {
-    pSec->setAuthenticationMode(ESP_LE_AUTH_BOND);
-    pSec->setCapability(ESP_IO_CAP_NONE);
-    pSec->setInitEncryptionKey(ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK);
-  }
+  NimBLEDevice::setSecurityAuth(true, false, true);
+  NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
+  NimBLEDevice::setSecurityInitKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
+  NimBLEDevice::setSecurityRespKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
   g_ble_inited = true;
   return true;
 }
@@ -240,27 +230,28 @@ static bool ble_connect_addr(const String& addrStr, uint8_t addrType, bool silen
     delay(100);
   }
   if (!g_pClient) {
-    g_pClient = BLEDevice::createClient();
+    g_pClient = NimBLEDevice::createClient();
     if (!g_pClient) {
       if (!silent) reply_comment("ERR: BLE CLIENT FAIL");
       return false;
     }
     g_pClient->setClientCallbacks(new IJBLEClientCallbacks());
+    g_pClient->setConnectTimeout(5);
   }
 
-  BLEAddress addr(addrStr.c_str());
-  bool ok = g_pClient->connect(addr, (esp_ble_addr_type_t)addrType);
+  NimBLEAddress addr(addrStr.c_str(), addrType);
+  bool ok = g_pClient->connect(addr);
   if (!ok && addrType == 0) {
-    // Fallback to RANDOM address type for manual MAC input
-    ok = g_pClient->connect(addr, BLE_ADDR_TYPE_RANDOM);
-    if (ok) addrType = (uint8_t)BLE_ADDR_TYPE_RANDOM;
+    NimBLEAddress raddr(addrStr.c_str(), BLE_ADDR_RANDOM);
+    ok = g_pClient->connect(raddr);
+    if (ok) addrType = BLE_ADDR_RANDOM;
   }
   if (!ok) {
     if (!silent) reply_comment("ERR: BT CONNECT FAILED");
     return false;
   }
 
-  BLERemoteService* pHidSvc = g_pClient->getService(BLEUUID((uint16_t)0x1812));
+  NimBLERemoteService* pHidSvc = g_pClient->getService(NimBLEUUID((uint16_t)0x1812));
   if (!pHidSvc) {
     g_pClient->disconnect();
     if (!silent) reply_comment("ERR: NO HID SERVICE (0x1812)");
@@ -268,19 +259,14 @@ static bool ble_connect_addr(const String& addrStr, uint8_t addrType, bool silen
   }
 
   int subscribed = 0;
-  auto* pMap = pHidSvc->getCharacteristics();
-  if (pMap) {
-    for (auto& kv : *pMap) {
-      BLERemoteCharacteristic* pChr = kv.second;
+  auto* pVec = pHidSvc->getCharacteristics(true);
+  if (pVec) {
+    for (auto* pChr : *pVec) {
       if (!pChr) continue;
       if (pChr->canNotify()) {
-        pChr->registerForNotify(hid_notify_cb);
-        BLERemoteDescriptor* pCCCD = pChr->getDescriptor(BLEUUID((uint16_t)0x2902));
-        if (pCCCD) {
-          uint8_t on[2] = {0x01, 0x00};
-          pCCCD->writeValue(on, 2, true);
+        if (pChr->subscribe(true, hid_notify_cb, true)) {
+          subscribed++;
         }
-        subscribed++;
       }
     }
   }
@@ -307,7 +293,7 @@ static bool ble_connect_addr(const String& addrStr, uint8_t addrType, bool silen
 static void ble_do_scan(void) {
   if (!ensure_ble_init()) return;
   reply_comment("BT SCANNING (4s)...");
-  BLEScan* pScan = BLEDevice::getScan();
+  NimBLEScan* pScan = NimBLEDevice::getScan();
   if (!pScan) {
     reply_comment("ERR: BLE SCAN NULL");
     return;
@@ -315,22 +301,18 @@ static void ble_do_scan(void) {
   pScan->setActiveScan(true);
   pScan->setInterval(160);
   pScan->setWindow(80);
-#if defined(ESP_ARDUINO_VERSION) && (ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0))
-  BLEScanResults* pRes = pScan->start(4, false);
-  BLEScanResults& res = *pRes;
-#else
-  BLEScanResults res = pScan->start(4, false);
-#endif
+  NimBLEScanResults res = pScan->start(4, false);
 
   g_scan_count = 0;
   int total = res.getCount();
   for (int i = 0; i < total && g_scan_count < kMaxScan; i++) {
-    BLEAdvertisedDevice dev = res.getDevice(i);
-    bool is_hid = dev.haveServiceUUID() && dev.isAdvertisingService(BLEUUID((uint16_t)0x1812));
+    NimBLEAdvertisedDevice dev = res.getDevice(i);
+    bool is_hid = (dev.haveServiceUUID() && dev.isAdvertisingService(NimBLEUUID((uint16_t)0x1812))) ||
+                  (dev.haveAppearance() && dev.getAppearance() == 961);
     String name = dev.haveName() ? String(dev.getName().c_str()) : String("");
     if (!is_hid && name.length() == 0) continue; // Skip unnamed non-HID beacons
     g_scan_addrs[g_scan_count] = String(dev.getAddress().toString().c_str());
-    g_scan_types[g_scan_count] = (uint8_t)dev.getAddressType();
+    g_scan_types[g_scan_count] = dev.getAddressType();
     g_scan_names[g_scan_count] = (name.length() > 0) ? name : String("(HID)");
     g_scan_is_hid[g_scan_count] = is_hid;
     String tag = is_hid ? "[HID] " : "";
