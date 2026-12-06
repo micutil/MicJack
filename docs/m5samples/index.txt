@@ -30,4 +30,6 @@
 'stick_mon    : M5StickC / Plus / StickS3 ミニモニター
 'atoms3_cnt   : M5AtomS3 / AtomS3R ビッグカウンター
 'piano        : M5Cardputer / Adv ミニピアノ
+'joyc_mon     : M5StickC 系＋JoyC 視覚モニター
+'joyc_shot    : M5StickC 系＋JoyC スペースシューター (JOYC SHOT)
 'USAGE: ?"MJ GSP <name>" (ex: ?"MJ GSP lchika")
