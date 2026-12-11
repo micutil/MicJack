@@ -1,6 +1,6 @@
 # MicJack (マイク・ジャック) 
 
-CC BY Michio Ono (Micono Utilities) 
+**MIT License** ([LICENSE](LICENSE)) — Copyright (c) Michio Ono (Micono Utilities)
 
 ![](image/M5StickC01.jpg)
 
@@ -337,6 +337,8 @@ IchigoJam 側で `BPS 115200` を設定したあと、`?"..."` でコマンド�
 
 ## ライセンス
 
-CC BY IchigoJam https://ichigoJam.net <br/>
-CC BY IchigoJam-for-Display-1.2 font https://ijutilities.micutil.com <br/>
-CC BY IchigoLatte-for-Display font http://il.micutil.com <br/>
+- **プログラム / ソースコード / ドキュメント**: **MIT License**（Copyright (c) Michio Ono (Micono Utilities)、詳細は [LICENSE](LICENSE) を参照）
+- **同梱フォント（`.ttf`）**:
+  - `IchigoJam-1.2.ttf` / `IchigoJam-for-Display-1.2.ttf`: 元となるドットフォントは `CC BY IchigoJam`（https://ichigojam.net/）、TrueType 派生フォントは `CC BY Michio Ono (Micono Utilities)`（https://ijutilities.micutil.com）
+  - `IchigoLatte-for-Display.ttf`: `CC BY Michio Ono (Micono Utilities)`（http://il.micutil.com）
+- **使用ライブラリ**: Arduino-ESP32 / ESP8266 Arduino Core / M5Unified / NimBLE-Arduino 等は各作者・プロジェクトのライセンスに従います。
