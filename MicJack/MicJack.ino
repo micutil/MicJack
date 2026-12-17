@@ -3,7 +3,7 @@
 WebServer
  *  MixJuice compatible IoT interface module for IchigoJam with ESP-WROOM-02
  *  
- *  CC BY Michio Ono. http://ijutilities.micutil.com
+ *  MIT License (c) Michio Ono. http://ijutilities.micutil.com
  *  
  *  *Version Information
  *  2020/ 7/31  ver 1.3.0d1 IchigoJamのプログラムの読み書き機能追加
@@ -865,7 +865,7 @@ void setup() {
   mjSer.println("'"+MJVer);
   mjSer.println("'"+MicJackVer);
   mjSer.println("'"+TelloJackVer);
-  mjSer.println("'CC BY Michio Ono");
+  mjSer.println("'MIT License (c) Michio Ono");
   mjSer.println("");
   delay(200);
   
