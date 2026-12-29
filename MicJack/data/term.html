@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MicJack Web Terminal</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation}
+html,body{margin:0;padding:0;background:#12151a;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;height:100%}
+.wrap{max-width:720px;margin:0 auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.title{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#2a303c;color:#9da7b3}
+.badge.ok{background:#154b2e;color:#6ee7a8}
+.badge.err{background:#5a1d1d;color:#fca5a5}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap}
+button,select{background:#242a35;color:#e6edf3;border:1px solid #394252;border-radius:6px;padding:6px 10px;font-size:13px;cursor:pointer;-webkit-user-select:none;user-select:none}
+button:active{transform:translateY(1px)}
+button.primary{background:#2563eb;border-color:#3b82f6;color:#fff}
+button.run{background:#15803d;border-color:#22c55e;color:#fff}
+button.esc{background:#b91c1c;border-color:#ef4444;color:#fff}
+.scr-box{background:#000;border:2px solid #30363d;border-radius:8px;padding:6px;display:flex;justify-content:center;outline:none}
+.scr-box:focus{border-color:#3b82f6}
+canvas{width:100%;max-width:512px;height:auto;image-rendering:pixelated;display:block}
+.row{display:flex;gap:4px;flex-wrap:wrap}
+.row input[type=text]{flex:1;min-width:160px;background:#0d1117;color:#fff;border:1px solid #394252;border-radius:6px;padding:8px 10px;font-size:15px;font-family:monospace}
+.kbd button{flex:1;min-width:44px;padding:8px 4px;font-weight:600}
+.panel{background:#1b2029;border:1px solid #30363d;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.kpad-tabs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.kpad-tabs button{padding:4px 9px;font-size:12px}
+.kpad-tabs button.active{background:#2563eb;border-color:#3b82f6;color:#fff}
+.kpad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:3px;background:#11161f;border:1px solid #30363d;border-radius:8px;padding:6px}
+.kpad-grid button{padding:4px 0;display:flex;align-items:center;justify-content:center;min-height:28px;background:#1f2633}
+.kpad-grid canvas{width:16px;height:16px;image-rendering:pixelated;display:block}
+.alpha-pad{display:flex;flex-direction:column;gap:4px;background:#11161f;border:1px solid #30363d;border-radius:8px;padding:6px}
+.alpha-row{display:flex;gap:3px}
+.alpha-row button{flex:1;min-width:0;padding:8px 2px;font-family:monospace;font-size:14px;font-weight:600;background:#1f2633}
+.alpha-row button.w15{flex:1.5}
+.alpha-row button.w2{flex:2}
+.alpha-row button.space{flex:4}
+.alpha-row button.active{background:#2563eb;border-color:#3b82f6;color:#fff}
+textarea{width:100%;height:110px;background:#0d1117;color:#e6edf3;border:1px solid #394252;border-radius:6px;padding:8px;font-family:monospace;font-size:13px;resize:vertical}
+.hint{font-size:11px;color:#8b949e}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <span>MicJack Term</span>
+      <span style="font-size:11px;color:#8b949e;font-weight:500;">v1.0.1</span>
+      <span id="st" class="badge">CONNECTING...</span>
+    </div>
+    <div class="toolbar">
+      <select id="themeSel" onchange="renderScreen()">
+        <option value="#ffffff">White</option>
+        <option value="#4ade80">Green</option>
+        <option value="#fbbf24">Amber</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#94a3b8;background:#1e293b;padding:4px 8px;border-radius:6px;border:1px solid #334155;">
+        Poll:<input id="pollRange" type="range" min="30" max="300" step="10" value="50" style="width:76px;accent-color:#38bdf8;" oninput="setPollMs(this.value)" onchange="this.blur()">
+        <span id="pollVal" style="min-width:42px;color:#e2e8f0;">50ms</span>
+      </label>
+      <button id="editBtn" class="run" onclick="toggleEditMode()">Edit:ON</button>
+      <button onclick="clearTerm()">Clear View</button>
+      <button onclick="copyScreen()">Copy Screen</button>
+      <a href="/keyboard.html" style="background:#242a35;color:#e6edf3;border:1px solid #394252;border-radius:6px;padding:6px 10px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;">⌨ Webキーボード</a>
+    </div>
+  </header>
+
+  <div id="scrBox" class="scr-box" tabindex="0" title="Click to type or move cursor">
+    <canvas id="cvs" width="512" height="384"></canvas>
+  </div>
+  <div class="hint">PC: 画面をクリックして直接編集 (矢印で移動 / 書き換えてEnterで行送信 / ESC / F1-F5) ／ スマホ: 下の入力欄や矢印ボタン</div>
+
+  <form class="row" onsubmit="return submitLine()">
+    <input id="lineIn" type="text" placeholder="1行入力または画面上を直接編集..." autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button type="submit" class="primary">↵</button>
+  </form>
+
+  <div class="row kbd">
+    <button class="run" onclick="sendCmd('RUN\n')">RUN</button>
+    <button onclick="sendCmd('LIST\n')">LIST</button>
+    <button onclick="sendCmd('CLS\n')">CLS</button>
+    <button class="esc" onclick="sendRawBytes([27])">ESC</button>
+    <button onclick="handleKeyAction(8)">BS</button>
+  </div>
+  <div class="row kbd">
+    <button onclick="handleKeyAction(28)">←</button>
+    <button onclick="handleKeyAction(30)">↑</button>
+    <button onclick="handleKeyAction(31)">↓</button>
+    <button onclick="handleKeyAction(29)">→</button>
+    <button onclick="insChar('&quot;')">"</button>
+    <button onclick="insChar(':')">:</button>
+    <button onclick="insChar('?')">?</button>
+    <button onclick="handleKeyAction(10)">↵</button>
+  </div>
+
+  <div class="kpad-tabs">
+    <span class="hint">キーパッド:</span>
+    <button id="tabNone" class="active" onclick="setPadTab('none')">閉じる</button>
+    <button id="tabAlpha" onclick="setPadTab('alpha')">英数</button>
+    <button id="tabKana" onclick="setPadTab('kana')">ｶﾀｶﾅ</button>
+    <button id="tabChar" onclick="setPadTab('char')">ｷｬﾗ/絵文字</button>
+  </div>
+  <div id="alphaPad" class="alpha-pad" style="display:none;"></div>
+  <div id="charPad" class="kpad-grid" style="display:none;"></div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span>BASIC プログラム送信 / MicJack Storage (/files)</span>
+      <div class="row">
+        <select id="sdFiles"><option value="">-- /files 読込 --</option></select>
+        <button onclick="loadSdFile()">読込</button>
+        <button class="primary" onclick="sendProgram()">一括送信</button>
+      </div>
+    </div>
+    <textarea id="prog" placeholder="10 CLS:?&quot;HELLO IJAIRTERM&quot;&#10;20 LED 1:WAIT 30:LED 0"></textarea>
+    <div id="txStat" class="hint">Ready</div>
+  </div>
+</div>
+
+<script>
+const SW = 32, SH = 24;
+const vram = new Uint8Array(SW * SH).fill(32);
+const wrapped = new Uint8Array(SH); // wrapped[y]=1 means row y is soft-wrapped from row y-1
+let cx = 0, cy = 0;
+let fontRom = null;
+let rxPtr = null;
+let lastHb = -1;
+let failCnt = 0;
+
+const cvs = document.getElementById('cvs');
+const ctx = cvs.getContext('2d');
+const stEl = document.getElementById('st');
+const scrBox = document.getElementById('scrBox');
+const lineIn = document.getElementById('lineIn');
+const txStat = document.getElementById('txStat');
+
+// VT100 / IchigoJam serial parser state
+let escState = 0; // 0: normal, 1: got ESC, 2: got ESC[
+let escBuf = '';
+let lcState = 0;  // 0: normal, 1: expect X+32, 2: expect Y+32
+let lcX = 0;
+
+function scrollUp() {
+  for (let y = 0; y < SH - 1; y++) {
+    for (let x = 0; x < SW; x++) {
+      vram[y * SW + x] = vram[(y + 1) * SW + x];
+    }
+    wrapped[y] = wrapped[y + 1];
+  }
+  for (let x = 0; x < SW; x++) vram[(SH - 1) * SW + x] = 32;
+  wrapped[SH - 1] = 0;
+}
+
+function clearVram() {
+  vram.fill(32);
+  wrapped.fill(0);
+  cx = 0; cy = 0;
+}
+
+function putChar(b) {
+  if (lcState === 1) {
+    lcX = Math.max(0, Math.min(SW - 1, b - 32));
+    lcState = 2;
+    return;
+  } else if (lcState === 2) {
+    cx = lcX;
+    cy = Math.max(0, Math.min(SH - 1, b - 32));
+    lcState = 0;
+    return;
+  }
+  if (escState === 1) {
+    if (b === 0x5B) { // '['
+      escState = 2;
+      escBuf = '';
+      return;
+    }
+    escState = 0;
+  } else if (escState === 2) {
+    const ch = String.fromCharCode(b);
+    if ((b >= 0x30 && b <= 0x39) || b === 0x3B) { // digits or ';'
+      escBuf += ch;
+      return;
+    }
+    escState = 0;
+    const parts = escBuf ? escBuf.split(';').map(n => parseInt(n, 10) || 0) : [];
+    if (ch === 'J' && (parts[0] === 2 || parts.length === 0)) {
+      clearVram();
+    } else if (ch === 'H' || ch === 'f') {
+      cy = Math.max(0, Math.min(SH - 1, (parts[0] || 1) - 1));
+      cx = Math.max(0, Math.min(SW - 1, (parts[1] || 1) - 1));
+    } else if (ch === 'K') {
+      for (let x = cx; x < SW; x++) vram[cy * SW + x] = 32;
+    } else if (ch === 'A') {
+      cy = Math.max(0, cy - (parts[0] || 1));
+    } else if (ch === 'B') {
+      cy = Math.min(SH - 1, cy + (parts[0] || 1));
+    } else if (ch === 'C') {
+      cx = Math.min(SW - 1, cx + (parts[0] || 1));
+    } else if (ch === 'D') {
+      cx = Math.max(0, cx - (parts[0] || 1));
+    }
+    return;
+  }
+
+  if (b === 0x1B) { escState = 1; return; }
+  if (b === 0x15) { lcState = 1; return; } // IchigoJam LC: 0x15, X+32, Y+32
+  if (b === 0x13) { cx = 0; cy = 0; return; } // Home
+  if (b === 0x0C) { clearVram(); return; }
+  if (b === 0x0D) { cx = 0; return; }
+  if (b === 0x0A) {
+    cx = 0;
+    if (cy < SH - 1) cy++; else scrollUp();
+    wrapped[cy] = 0;
+    return;
+  }
+  if (b === 0x08) {
+    if (cx > 0) {
+      cx--;
+    } else if (cy > 0) {
+      cy--;
+      cx = SW - 1;
+    }
+    vram[cy * SW + cx] = 32;
+    return;
+  }
+  if (b < 0x20) return;
+
+  vram[cy * SW + cx] = b;
+  cx++;
+  if (cx >= SW) {
+    cx = 0;
+    if (cy < SH - 1) cy++; else scrollUp();
+    wrapped[cy] = 1;
+  }
+}
+
+function renderScreen() {
+  const fg = document.getElementById('themeSel').value;
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, cvs.width, cvs.height);
+  const blink = ((Date.now() / 450) | 0) % 2 === 0;
+
+  if (!fontRom) {
+    ctx.fillStyle = fg;
+    ctx.font = '14px monospace';
+    ctx.textBaseline = 'top';
+    for (let y = 0; y < SH; y++) {
+      let line = '';
+      for (let x = 0; x < SW; x++) {
+        const c = vram[y * SW + x];
+        line += (c >= 32 && c <= 126) ? String.fromCharCode(c) : ' ';
+      }
+      ctx.fillText(line, 4, y * 16 + 1);
+    }
+    return;
+  }
+
+  const r = parseInt(fg.slice(1, 3), 16);
+  const g = parseInt(fg.slice(3, 5), 16);
+  const b = parseInt(fg.slice(5, 7), 16);
+  const img = ctx.createImageData(512, 384);
+  const d = img.data;
+
+  for (let y = 0; y < SH; y++) {
+    for (let x = 0; x < SW; x++) {
+      const ch = vram[y * SW + x];
+      const cur = editMode && blink && x === cx && y === cy;
+      const gOff = ch * 8;
+      for (let row = 0; row < 8; row++) {
+        const bits = fontRom[gOff + row];
+        for (let col = 0; col < 8; col++) {
+          const on = ((bits & (0x80 >> col)) !== 0) !== cur;
+          const cr = on ? r : 0, cg = on ? g : 0, cb = on ? b : 0;
+          for (let dy = 0; dy < 2; dy++) {
+            const py = (y * 8 + row) * 2 + dy;
+            for (let dx = 0; dx < 2; dx++) {
+              const p = (py * 512 + (x * 8 + col) * 2 + dx) * 4;
+              d[p] = cr; d[p + 1] = cg; d[p + 2] = cb; d[p + 3] = 255;
+            }
+          }
+        }
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function clearTerm() {
+  clearVram();
+  renderScreen();
+}
+
+function copyScreen() {
+  const lines = [];
+  for (let y = 0; y < SH; y++) {
+    let s = '';
+    for (let x = 0; x < SW; x++) {
+      const c = vram[y * SW + x];
+      s += (c >= 32 && c <= 126) ? String.fromCharCode(c) : ' ';
+    }
+    lines.push(s.replace(/\s+$/, ''));
+  }
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    txStat.textContent = 'Screen copied to clipboard';
+  });
+}
+
+function bytesToHex(arr) {
+  return Array.from(arr, b => (b & 0xFF).toString(16).padStart(2, '0')).join('');
+}
+
+function strToBytes(s) {
+  const out = [];
+  for (let i = 0; i < s.length; i++) {
+    let code = s.charCodeAt(i);
+    if (code === 0x3000) code = 0x20; // Fullwidth space -> ASCII space
+    else if (code >= 0xFF01 && code <= 0xFF5E) code -= 0xFEE0; // Fullwidth ASCII -> Halfwidth
+    if (code <= 0xFF) out.push(code);
+  }
+  return out;
+}
+
+let editMode = true; // true: pseudo screen editor (Enter sends current line), false: Direct key mode
+let txQueue = Promise.resolve();
+let txPending = 0;
+let lastDirectKey = 0;
+let lastDirectAt = 0;
+
+function setEditMode(on) {
+  editMode = on;
+  const b = document.getElementById('editBtn');
+  b.textContent = editMode ? 'Edit:ON' : 'Direct';
+  b.className = editMode ? 'run' : '';
+  renderScreen();
+}
+
+function toggleEditMode() {
+  setEditMode(!editMode);
+  scrBox.focus();
+}
+
+function sendUrgentEsc() {
+  fetch('/term/send?h=1b', { cache: 'no-store' }).catch(() => {});
+  setEditMode(true);
+}
+
+function sendRawBytes(arr) {
+  if (!arr.length) return Promise.resolve();
+  if (editMode && arr.length <= 16) {
+    const cmd = String.fromCharCode(...arr).trim().toUpperCase();
+    if (cmd === 'RUN') setEditMode(false);
+  }
+  if (arr.length === 1 && arr[0] === 27) {
+    sendUrgentEsc();
+    return Promise.resolve();
+  }
+  txPending++;
+  txQueue = txQueue.then(async () => {
+    for (let i = 0; i < arr.length; i += 24) {
+      const chunk = arr.slice(i, i + 24);
+      await fetch('/term/send?h=' + bytesToHex(chunk), { cache: 'no-store' });
+    }
+  }).catch(() => {}).finally(() => {
+    txPending = Math.max(0, txPending - 1);
+  });
+  return txQueue;
+}
+
+function sendCmd(cmd) {
+  if (cmd === 'RUN\n') setEditMode(false);
+  return sendRawBytes(strToBytes(cmd));
+}
+
+function getLineEndX(y) {
+  let x = SW;
+  while (x > 0 && vram[y * SW + x - 1] === 32) x--;
+  return Math.min(SW - 1, x);
+}
+
+function getLogicalLineBounds(y) {
+  let startY = y;
+  while (startY > 0 && wrapped[startY]) startY--;
+  let endY = y;
+  while (endY < SH - 1 && wrapped[endY + 1]) endY++;
+  return { startY, endY };
+}
+
+function getVramLineBytes(y) {
+  const { startY, endY } = getLogicalLineBounds(y);
+  let endX = SW;
+  while (endX > 0 && vram[endY * SW + endX - 1] === 32) endX--;
+  const out = [];
+  for (let row = startY; row <= endY; row++) {
+    const limit = (row === endY) ? endX : SW;
+    for (let x = 0; x < limit; x++) {
+      const c = vram[row * SW + x];
+      out.push(c >= 32 ? c : 32);
+    }
+  }
+  return out;
+}
+
+function editorBackspace() {
+  if (cx > 0) {
+    cx--;
+    for (let x = cx; x < SW - 1; x++) {
+      vram[cy * SW + x] = vram[cy * SW + x + 1];
+    }
+    vram[cy * SW + SW - 1] = 32;
+  } else if (cy > 0) {
+    cy--;
+    cx = SW - 1;
+    vram[cy * SW + cx] = 32;
+  }
+  renderScreen();
+}
+
+function handleKeyAction(code, isRepeat) {
+  if (!editMode) {
+    if (code === 27) { sendUrgentEsc(); return; }
+    const now = Date.now();
+    if (isRepeat && (txPending > 1 || (code === lastDirectKey && now - lastDirectAt < 90))) {
+      return; // Drop excess key-repeat flood so queue never backs up
+    }
+    if (!isRepeat && txPending > 3) return;
+    lastDirectKey = code;
+    lastDirectAt = now;
+    sendRawBytes([code]);
+    return;
+  }
+  if (code === 28) { // Left
+    if (cx > 0) cx--;
+    else if (cy > 0) { cy--; cx = getLineEndX(cy); }
+    renderScreen();
+  } else if (code === 29) { // Right
+    const endX = getLineEndX(cy);
+    if (cx < endX) cx++;
+    else if (cy < SH - 1 && wrapped[cy + 1]) { cy++; cx = 0; }
+    renderScreen();
+  } else if (code === 30) { // Up
+    if (cy > 0) {
+      cy--;
+      cx = Math.min(cx, getLineEndX(cy));
+    }
+    renderScreen();
+  } else if (code === 31) { // Down
+    if (cy < SH - 1) {
+      cy++;
+      cx = Math.min(cx, getLineEndX(cy));
+    }
+    renderScreen();
+  } else if (code === 8 || code === 127) { // BS / DEL
+    editorBackspace();
+  } else if (code === 10 || code === 13) { // Enter: send whole logical (wrapped) line!
+    const { endY } = getLogicalLineBounds(cy);
+    const bytes = getVramLineBytes(cy);
+    bytes.push(10);
+    cy = endY;
+    putChar(10);
+    renderScreen();
+    sendRawBytes(bytes);
+  } else if (code === 27) { // ESC
+    sendRawBytes([27]);
+  } else if (code >= 32 && code <= 255) {
+    putChar(code);
+    renderScreen();
+  }
+}
+
+function submitLine() {
+  const s = lineIn.value;
+  lineIn.value = '';
+  if (editMode) {
+    if (s.length > 0) {
+      for (const b of strToBytes(s)) putChar(b);
+    }
+    const bytes = getVramLineBytes(cy);
+    bytes.push(10);
+    putChar(10);
+    renderScreen();
+    sendRawBytes(bytes);
+  } else {
+    sendRawBytes(strToBytes(s + '\n'));
+  }
+  return false;
+}
+
+function insChar(c) {
+  if (editMode && document.activeElement !== lineIn) {
+    for (const b of strToBytes(c)) putChar(b);
+    renderScreen();
+    return;
+  }
+  lineIn.value += c;
+  lineIn.focus();
+}
+
+function flushLineInput() {
+  if (editMode) return;
+  const v = lineIn.value;
+  if (v.length > 0) {
+    lineIn.value = '';
+    sendRawBytes(strToBytes(v));
+  }
+}
+
+lineIn.addEventListener('input', (e) => {
+  if (editMode || e.isComposing) return;
+  flushLineInput();
+});
+
+lineIn.addEventListener('compositionend', () => {
+  if (editMode) return;
+  setTimeout(flushLineInput, 0);
+});
+
+lineIn.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    sendRawBytes([27]);
+  }
+});
+
+// Click/tap on screen moves cursor directly to that character cell!
+cvs.addEventListener('click', (e) => {
+  const rect = cvs.getBoundingClientRect();
+  const x = Math.floor(((e.clientX - rect.left) / rect.width) * SW);
+  const y = Math.floor(((e.clientY - rect.top) / rect.height) * SH);
+  if (x >= 0 && x < SW && y >= 0 && y < SH) {
+    cx = x;
+    cy = y;
+    renderScreen();
+  }
+  scrBox.focus();
+});
+
+async function sendProgram() {
+  const lines = document.getElementById('prog').value.replace(/\r\n/g, '\n').split('\n');
+  let sent = 0;
+  for (const line of lines) {
+    const t = line.trim();
+    if (!t) continue;
+    txStat.textContent = 'Sending: ' + t;
+    await sendRawBytes(strToBytes(t + '\n'));
+    sent++;
+    await new Promise(res => setTimeout(res, 120));
+  }
+  txStat.textContent = 'Sent ' + sent + ' lines';
+}
+
+async function loadSdList() {
+  try {
+    const r = await fetch('/term/files', { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (!j.ok || !j.files) return;
+    const sel = document.getElementById('sdFiles');
+    sel.innerHTML = '<option value="">-- /files 読込 --</option>';
+    for (const f of j.files) {
+      const opt = document.createElement('option');
+      opt.value = f; opt.textContent = f;
+      sel.appendChild(opt);
+    }
+  } catch (e) {}
+}
+
+async function loadSdFile() {
+  const name = document.getElementById('sdFiles').value;
+  if (!name) return;
+  const r = await fetch('/term/files?get=' + encodeURIComponent(name), { cache: 'no-store' });
+  if (r.ok) {
+    document.getElementById('prog').value = await r.text();
+    txStat.textContent = 'Loaded ' + name;
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.altKey) return;
+  const tag = document.activeElement ? document.activeElement.tagName : '';
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (document.activeElement === lineIn) {
+    if (lineIn.value.length > 0) return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)) return;
+  }
+  const map = {
+    ArrowLeft: 28, ArrowRight: 29, ArrowUp: 30, ArrowDown: 31,
+    Backspace: 8, Escape: 27, Enter: 10, Tab: 9, Delete: 127
+  };
+  if (map[e.key] !== undefined) {
+    e.preventDefault();
+    handleKeyAction(map[e.key], e.repeat);
+    return;
+  }
+  const fMap = {
+    F1: 'CLS\n', F2: 'LIST\n', F3: 'RUN\n', F4: 'FILES\n', F5: 'SAVE 0\n'
+  };
+  if (fMap[e.key]) {
+    e.preventDefault();
+    sendCmd(fMap[e.key]);
+    return;
+  }
+  if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+    e.preventDefault();
+    sendRawBytes([27]);
+    return;
+  }
+  if (e.key.length === 1 && !e.ctrlKey) {
+    e.preventDefault();
+    for (const b of strToBytes(e.key)) handleKeyAction(b, e.repeat);
+  }
+});
+
+let pollMs = parseInt(localStorage.getItem('ijairterm_poll_ms') || '80', 10);
+if (isNaN(pollMs) || pollMs < 30 || pollMs > 300) pollMs = 50;
+const pollRangeEl = document.getElementById('pollRange');
+const pollValEl = document.getElementById('pollVal');
+pollRangeEl.value = pollMs;
+pollValEl.textContent = pollMs + 'ms';
+
+function setPollMs(v) {
+  pollMs = Math.max(30, Math.min(300, parseInt(v, 10) || 80));
+  pollValEl.textContent = pollMs + 'ms';
+  try { localStorage.setItem('ijairterm_poll_ms', String(pollMs)); } catch (e) {}
+}
+
+async function pollLoop() {
+  try {
+    const q = (rxPtr === null) ? '' : ('?r=' + rxPtr);
+    const r = await fetch('/term/poll' + q, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (!j.ok) {
+      stEl.textContent = 'BRIDGE OFF';
+      stEl.className = 'badge err';
+    } else {
+      failCnt = 0;
+      stEl.textContent = 'ONLINE';
+      stEl.className = 'badge ok';
+      rxPtr = j.w;
+      lastHb = j.hb;
+      if (j.hex && j.hex.length >= 2) {
+        for (let i = 0; i < j.hex.length; i += 2) {
+          putChar(parseInt(j.hex.slice(i, i + 2), 16));
+        }
+      }
+      renderScreen();
+    }
+  } catch (e) {
+    failCnt++;
+    if (failCnt > 3) {
+      stEl.textContent = 'DISCONNECTED';
+      stEl.className = 'badge err';
+    }
+  } finally {
+    setTimeout(pollLoop, pollMs);
+  }
+}
+
+let alphaShift = false;
+const ALPHA_ROWS_N = [
+  ['1','2','3','4','5','6','7','8','9','0','-','^','\\'],
+  ['Q','W','E','R','T','Y','U','I','O','P','@','['],
+  ['A','S','D','F','G','H','J','K','L',';',':',']'],
+  ['Z','X','C','V','B','N','M',',','.','/','_']
+];
+const ALPHA_ROWS_S = [
+  ['!','"','#','$','%','&','\'','(',')','~','=','~','|'],
+  ['q','w','e','r','t','y','u','i','o','p','`','{'],
+  ['a','s','d','f','g','h','j','k','l','+','*','}'],
+  ['z','x','c','v','b','n','m','<','>','?','_']
+];
+
+function renderAlphaPad() {
+  const box = document.getElementById('alphaPad');
+  if (padTab !== 'alpha') { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  box.innerHTML = '';
+  const rows = alphaShift ? ALPHA_ROWS_S : ALPHA_ROWS_N;
+  rows.forEach((r, idx) => {
+    const div = document.createElement('div');
+    div.className = 'alpha-row';
+    if (idx === 3) {
+      const sh = document.createElement('button');
+      sh.className = 'w15' + (alphaShift ? ' active' : '');
+      sh.textContent = 'Shift';
+      sh.onclick = () => { alphaShift = !alphaShift; renderAlphaPad(); };
+      div.appendChild(sh);
+    }
+    r.forEach(ch => {
+      const b = document.createElement('button');
+      b.textContent = ch;
+      b.onclick = () => { handleKeyAction(ch.charCodeAt(0), false); b.blur(); };
+      div.appendChild(b);
+    });
+    if (idx === 0) {
+      const bs = document.createElement('button');
+      bs.className = 'w15';
+      bs.textContent = 'BS';
+      bs.onclick = () => { handleKeyAction(8, false); bs.blur(); };
+      div.appendChild(bs);
+    } else if (idx === 1 || idx === 2) {
+      const ret = document.createElement('button');
+      ret.className = 'w15';
+      ret.textContent = '↵';
+      ret.onclick = () => { handleKeyAction(10, false); ret.blur(); };
+      div.appendChild(ret);
+    }
+    box.appendChild(div);
+  });
+  const last = document.createElement('div');
+  last.className = 'alpha-row';
+  const sp = document.createElement('button');
+  sp.className = 'space';
+  sp.textContent = 'SPACE';
+  sp.onclick = () => { handleKeyAction(32, false); sp.blur(); };
+  last.appendChild(sp);
+  const qt = document.createElement('button');
+  qt.textContent = '"';
+  qt.onclick = () => { handleKeyAction(34, false); qt.blur(); };
+  last.appendChild(qt);
+  const qm = document.createElement('button');
+  qm.textContent = '?';
+  qm.onclick = () => { handleKeyAction(63, false); qm.blur(); };
+  last.appendChild(qm);
+  const ent = document.createElement('button');
+  ent.className = 'w2 primary';
+  ent.textContent = 'Enter';
+  ent.onclick = () => { handleKeyAction(10, false); ent.blur(); };
+  last.appendChild(ent);
+  box.appendChild(last);
+}
+
+function renderPad() {
+  const pad = document.getElementById('charPad');
+  renderAlphaPad();
+  if (padTab === 'none' || padTab === 'alpha') { pad.style.display = 'none'; return; }
+  pad.style.display = 'grid';
+  pad.innerHTML = '';
+  const codes = [];
+  if (padTab === 'kana') {
+    for (let c = 0xA1; c <= 0xDF; c++) codes.push(c);
+  } else {
+    for (let c = 0x80; c <= 0x9F; c++) codes.push(c);
+    for (let c = 0xE0; c <= 0xFF; c++) codes.push(c);
+  }
+  for (const code of codes) {
+    const btn = document.createElement('button');
+    btn.title = '0x' + code.toString(16).toUpperCase() + ' (CHR$(' + code + '))';
+    btn.onclick = () => {
+      if (document.activeElement === lineIn && !editMode) {
+        sendRawBytes([code]);
+      } else {
+        handleKeyAction(code, false);
+      }
+      btn.blur();
+    };
+    const c = document.createElement('canvas');
+    c.width = 8; c.height = 8;
+    if (fontRom) {
+      const cx2 = c.getContext('2d');
+      const img = cx2.createImageData(8, 8);
+      const off = code * 8;
+      for (let row = 0; row < 8; row++) {
+        const bits = fontRom[off + row];
+        for (let col = 0; col < 8; col++) {
+          const p = (row * 8 + col) * 4;
+          const on = (bits & (0x80 >> col)) !== 0;
+          img.data[p] = on ? 230 : 0;
+          img.data[p+1] = on ? 237 : 0;
+          img.data[p+2] = on ? 243 : 0;
+          img.data[p+3] = on ? 255 : 0;
+        }
+      }
+      cx2.putImageData(img, 0, 0);
+    } else {
+      btn.textContent = code.toString(16);
+    }
+    btn.appendChild(c);
+    pad.appendChild(btn);
+  }
+}
+
+let padTab = 'none';
+function setPadTab(tab) {
+  padTab = (padTab === tab && tab !== 'none') ? 'none' : tab;
+  document.getElementById('tabNone').className = (padTab === 'none') ? 'active' : '';
+  document.getElementById('tabAlpha').className = (padTab === 'alpha') ? 'active' : '';
+  document.getElementById('tabKana').className = (padTab === 'kana') ? 'active' : '';
+  document.getElementById('tabChar').className = (padTab === 'char') ? 'active' : '';
+  renderPad();
+}
+
+(async function init() {
+  try {
+    const r = await fetch('/font.bin');
+    if (r.ok) {
+      const buf = new Uint8Array(await r.arrayBuffer());
+      if (buf.length >= 2048) fontRom = buf;
+    }
+  } catch (e) {}
+  renderScreen();
+  renderPad();
+  setInterval(renderScreen, 450);
+  loadSdList();
+  pollLoop();
+})();
+</script>
+</body>
+</html>

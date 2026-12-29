@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MicJack Web Keyboard</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{margin:0;padding:0;background:#12151a;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:740px;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.title{font-weight:700;font-size:16px}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+a.btn,button{background:#242a35;color:#e6edf3;border:1px solid #394252;border-radius:6px;padding:7px 10px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:translateY(1px);background:#334155}
+button.primary{background:#2563eb;border-color:#3b82f6;color:#fff}
+button.run{background:#15803d;border-color:#22c55e;color:#fff}
+button.esc{background:#b91c1c;border-color:#ef4444;color:#fff}
+button.active{background:#2563eb;border-color:#3b82f6;color:#fff}
+.panel{background:#1b2029;border:1px solid #30363d;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.func-row{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.kbd-rows{display:flex;flex-direction:column;gap:5px}
+.kbd-row{display:flex;gap:4px}
+.kbd-row button{flex:1;min-width:0;padding:10px 2px;font-family:monospace;font-size:14px}
+.kbd-row button.w15{flex:1.5}
+.kbd-row button.w2{flex:2}
+.kbd-row button.space{flex:4}
+.kpad-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.kpad-tabs{display:flex;gap:4px}
+.kpad-tabs button{padding:4px 10px;font-size:12px}
+.kpad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:3px;background:#11161f;border:1px solid #30363d;border-radius:8px;padding:6px}
+.kpad-grid button{padding:4px 0;min-height:30px;background:#1f2633}
+.kpad-grid canvas{width:16px;height:16px;image-rendering:pixelated;display:block}
+.stat{font-size:11px;color:#8b949e}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">⌨ MicJack Web Keyboard</div>
+    <div class="nav">
+      <a class="btn primary" href="/term.html">🖥 Webターミナルへ</a>
+      <a class="btn" href="/index.html">トップ</a>
+    </div>
+  </header>
+
+  <div class="panel">
+    <div class="func-row">
+      <button class="esc" onclick="sendBytes([27])">ESC</button>
+      <button onclick="sendStr('CLS\n')">CLS</button>
+      <button onclick="sendStr('LOAD ')">LOAD</button>
+      <button onclick="sendStr('SAVE ')">SAVE</button>
+      <button onclick="sendStr('LIST\n')">LIST</button>
+      <button class="run" onclick="sendStr('RUN\n')">RUN</button>
+    </div>
+    <div class="func-row" style="margin-top:4px">
+      <button onclick="sendBytes([28])">←</button>
+      <button onclick="sendBytes([30])">↑</button>
+      <button onclick="sendBytes([31])">↓</button>
+      <button onclick="sendBytes([29])">→</button>
+      <button onclick="sendBytes([8])">BS</button>
+      <button class="primary" onclick="sendBytes([10])">↵ Enter</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="kpad-head">
+      <span>特殊キーパッド（カナ・キャラ）</span>
+      <div class="kpad-tabs">
+        <button id="tabNone" class="active" onclick="setKpad('none')">閉じる</button>
+        <button id="tabKana" onclick="setKpad('kana')">カナ</button>
+        <button id="tabChar" onclick="setKpad('char')">キャラ/絵文字</button>
+      </div>
+    </div>
+    <div id="kpadGrid" class="kpad-grid" style="display:none"></div>
+  </div>
+
+  <div class="panel">
+    <div class="kbd-rows" id="kbdRows"></div>
+    <div class="stat" id="txStat">Ready</div>
+  </div>
+</div>
+
+<script>
+let shiftOn = false;
+let fontRom = null;
+let kpadMode = 'none';
+let txQueue = Promise.resolve();
+
+function toHex(arr) {
+  return arr.map(b => (b & 0xff).toString(16).padStart(2, '0')).join('');
+}
+
+function sendBytes(arr) {
+  if (!arr.length) return;
+  txStat.textContent = 'Sending...';
+  txQueue = txQueue.then(() =>
+    fetch('/term/send?h=' + toHex(arr), { cache: 'no-store' })
+  ).then(() => {
+    txStat.textContent = 'Sent (' + arr.length + 'B)';
+  }).catch(() => {
+    txStat.textContent = 'Send error';
+  });
+}
+
+function sendStr(s) {
+  const arr = [];
+  for (let i = 0; i < s.length; i++) arr.push(s.charCodeAt(i) & 0xff);
+  sendBytes(arr);
+}
+
+const ROWS_NORMAL = [
+  ['1','2','3','4','5','6','7','8','9','0','-','^','\\'],
+  ['Q','W','E','R','T','Y','U','I','O','P','@','['],
+  ['A','S','D','F','G','H','J','K','L',';',':',']'],
+  ['Z','X','C','V','B','N','M',',','.','/','_']
+];
+const ROWS_SHIFT = [
+  ['!','"','#','$','%','&','\'','(',')','~','=','~','|'],
+  ['q','w','e','r','t','y','u','i','o','p','`','{'],
+  ['a','s','d','f','g','h','j','k','l','+','*','}'],
+  ['z','x','c','v','b','n','m','<','>','?','_']
+];
+
+function renderKeyboard() {
+  const rows = shiftOn ? ROWS_SHIFT : ROWS_NORMAL;
+  const box = document.getElementById('kbdRows');
+  box.innerHTML = '';
+  rows.forEach((r, idx) => {
+    const div = document.createElement('div');
+    div.className = 'kbd-row';
+    if (idx === 3) {
+      const sh = document.createElement('button');
+      sh.className = 'w15' + (shiftOn ? ' active' : '');
+      sh.textContent = 'Shift';
+      sh.onclick = () => { shiftOn = !shiftOn; renderKeyboard(); };
+      div.appendChild(sh);
+    }
+    r.forEach(ch => {
+      const b = document.createElement('button');
+      b.textContent = ch;
+      b.onclick = () => sendBytes([ch.charCodeAt(0)]);
+      div.appendChild(b);
+    });
+    if (idx === 0) {
+      const bs = document.createElement('button');
+      bs.className = 'w15';
+      bs.textContent = 'DEL';
+      bs.onclick = () => sendBytes([8]);
+      div.appendChild(bs);
+    } else if (idx === 1 || idx === 2) {
+      const ret = document.createElement('button');
+      ret.className = 'w15';
+      ret.textContent = '↵';
+      ret.onclick = () => sendBytes([10]);
+      div.appendChild(ret);
+    }
+    box.appendChild(div);
+  });
+
+  const last = document.createElement('div');
+  last.className = 'kbd-row';
+  const sp = document.createElement('button');
+  sp.className = 'space';
+  sp.textContent = 'SPACE';
+  sp.onclick = () => sendBytes([32]);
+  last.appendChild(sp);
+
+  const qt = document.createElement('button');
+  qt.textContent = '"';
+  qt.onclick = () => sendBytes([34]);
+  last.appendChild(qt);
+
+  const qm = document.createElement('button');
+  qm.textContent = '?';
+  qm.onclick = () => sendBytes([63]);
+  last.appendChild(qm);
+
+  const ent = document.createElement('button');
+  ent.className = 'w2 primary';
+  ent.textContent = 'Enter';
+  ent.onclick = () => sendBytes([10]);
+  last.appendChild(ent);
+
+  box.appendChild(last);
+}
+
+function makeCharButton(code) {
+  const btn = document.createElement('button');
+  btn.title = 'CHR$(' + code + ') / 0x' + code.toString(16).toUpperCase();
+  if (fontRom) {
+    const c = document.createElement('canvas');
+    c.width = 8; c.height = 8;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e6edf3';
+    for (let ry = 0; ry < 8; ry++) {
+      const bits = fontRom[code * 8 + ry];
+      for (let rx = 0; rx < 8; rx++) {
+        if (bits & (0x80 >> rx)) g.fillRect(rx, ry, 1, 1);
+      }
+    }
+    btn.appendChild(c);
+  } else {
+    btn.textContent = code.toString(16).toUpperCase();
+  }
+  btn.onclick = () => sendBytes([code]);
+  return btn;
+}
+
+function renderKeypad() {
+  const grid = document.getElementById('kpadGrid');
+  document.getElementById('tabNone').className = kpadMode === 'none' ? 'active' : '';
+  document.getElementById('tabKana').className = kpadMode === 'kana' ? 'active' : '';
+  document.getElementById('tabChar').className = kpadMode === 'char' ? 'active' : '';
+  if (kpadMode === 'none') {
+    grid.style.display = 'none';
+    grid.innerHTML = '';
+    return;
+  }
+  grid.style.display = 'grid';
+  grid.innerHTML = '';
+  const codes = [];
+  if (kpadMode === 'kana') {
+    for (let c = 0xA1; c <= 0xDF; c++) codes.push(c);
+  } else {
+    for (let c = 0x80; c <= 0x9F; c++) codes.push(c);
+    for (let c = 0xE0; c <= 0xFF; c++) codes.push(c);
+  }
+  for (const code of codes) grid.appendChild(makeCharButton(code));
+}
+
+function setKpad(mode) {
+  kpadMode = (kpadMode === mode && mode !== 'none') ? 'none' : mode;
+  renderKeypad();
+}
+
+renderKeyboard();
+fetch('/font.bin')
+  .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+  .then(buf => {
+    fontRom = new Uint8Array(buf);
+    if (kpadMode !== 'none') renderKeypad();
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>

@@ -12,6 +12,8 @@
 #### MicJackの特徴
 - MixJuice v1.4.1 とほぼ互換の機能（`MJ APS S` / `MJ TCP` / `MJ SLEEP` / 空白エスケープ対応）
 - 簡単なWebサーバー機能（`http://micjack.local/` mDNS 対応・Web インストーラ対応）
+- **Web ターミナル（`/term.html`）& カナ/キャラ対応 Web キーボード（`/keyboard.html`）**
+  - [tomos2027/ichigojam-term-esp32](https://github.com/tomos2027/ichigojam-term-esp32) の「ブラウザから ESP32 経由で IchigoJam を操作する」コンセプトを着想元としつつ、ソースコードは一切流用せず、**HTTP ポーリング（ポート 80：`/term/poll`・`/term/send`）**、**スマホ向け開閉式キーパッド（`英数`・`ｶﾀｶﾅ`・`ｷｬﾗ/絵文字`）**、**`Edit:ON` / `Direct` 切替・`IJAirTerm` 互換 UI** という異なった独自実装で対応しています。
 - Web画面経由での仮想キーボード（本体ボタン 1.5 秒長押しで SoftAP＋QR コード表示・Mac/PC ダイレクトキー入力対応）
 - BLE キーボード接続（`BJ SCAN` / `BJ CONN` / `BJ JIS` / `BJ US`、起動時自動再接続）
 - Kidspod; に対応したコマンド
@@ -59,6 +61,13 @@
 
 
 **[更新内容]**
+
+v1.4.1 (2026/12/29)
+
+- (新規) **Web ターミナル（`/term.html`）** および **カナ/キャラ対応 Web キーボード（`/keyboard.html`）** を追加（`data/` SPIFFS 配信）。
+  - [tomos2027/ichigojam-term-esp32](https://github.com/tomos2027/ichigojam-term-esp32) をコンセプトの着想元に、**HTTP ポーリング（ポート 80：`/term/poll`・`/term/send`）**・**スマホ向け開閉式キーパッド（`英数`・`ｶﾀｶﾅ`・`ｷｬﾗ/絵文字`）**・**`Edit:ON` / `Direct` 切替・`IJAirTerm` 互換 UI** として完全新規実装。
+- (新規) **汎用 `MJ` 拡張コマンド** を追加：`MJ GSP`（GitHub サンプル取得）、`MJ APCHEX`、`MJ VER`、`MJ RESET`、`MJ NTP`、`MJ SVR` / `MJ SVR STOP`、`MJ SDWRITE` / `MJ SDREAD`（＋`MJ SD*` エイリアス）、`MJ I2C`（I2C スキャン）。
+- (改善) トップページ（`data/index.html`）をモダン UI に刷新し、`WiFi.setSleep(false)`・CardKB 未接続時の I2C スキップ・`MJ_APLAPC()` 有効化・`MJ_APC` 自動切断・`MJ RGL` 番号表示を改善。
 
 v1.4.0 (2026/12/04)
 

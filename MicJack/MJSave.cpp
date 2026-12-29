@@ -48,11 +48,11 @@ void listDir(FS &fs, String dirname, uint8_t levels) {
       String fn=String(file.name());
       fn.replace(rdr,"");
       mjSer.println(fn); delay(250);
-      //mjSer.print(":");//mjSer.print(" SIZE: ");
-      //mjSer.println(String(file.size())); delay(50);
     }
+    file.close();
     file = root.openNextFile();
   }
+  root.close();
 }
 
 void createDir(FS &fs, const char * path) {//void createDir(fs::FS &fs, const char * path) {
@@ -204,7 +204,7 @@ void readLine(FS &fs, int n) {//void readFile(fs::FS &fs, const char * path) {
     uint8_t ch=file.read();
     if(ch==0xA||ch==0xD) break;
     if(ps) {
-      mjSer.print(ch);
+      mjSer.write(ch);
       delay(10);
     } else {
       if(ch==0x20) ps=true;

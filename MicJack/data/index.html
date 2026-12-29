@@ -1,312 +1,232 @@
 <!DOCTYPE html>
-<html>
-    <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <meta name="viewport" content="width=device-width, height=device-height, user-scalable=no, initial-scale=1, maximum-scale=1">
-    <Title>Welcome to MicJack</Title>
-        <style>
-            @font-face {
-                font-family: 'IchigoJam-1.2';
-                src: url('IchigoJam-for-Display-1.2.ttf') format('truetype');
-            }
-            body {
-                -webkit-touch-callout: none; /* Chrome all / Safari all */
-                -moz-touch-callout: none;     /* Firefox all */
-                -ms-touch-callout: none;      /* IE 10+ */
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MicJack — Wireless Interface for IchigoJam</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation}
+html,body{margin:0;padding:0;background:#0b1120;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding:16px 12px 40px;display:flex;flex-direction:column;gap:14px}
+.hero{background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);border:1px solid #334155;border-radius:14px;padding:18px 16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#ef4444,#f97316);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff;box-shadow:0 4px 12px rgba(239,68,68,.35)}
+.brand h1{margin:0;font-size:20px;letter-spacing:.4px}
+.brand p{margin:0;font-size:12px;color:#94a3b8}
+.badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6}
+.main-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media(max-width:520px){.main-actions{grid-template-columns:1fr}}
+.action-card{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:12px;text-decoration:none;color:#fff;border:1px solid rgba(255,255,255,.12);transition:transform .12s,box-shadow .12s;cursor:pointer}
+.action-card:active{transform:translateY(1px)}
+.action-term{background:linear-gradient(135deg,#2563eb,#1d4ed8);box-shadow:0 4px 14px rgba(37,99,235,.35)}
+.action-kbd{background:linear-gradient(135deg,#059669,#047857);box-shadow:0 4px 14px rgba(5,150,105,.35)}
+.action-title{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px}
+.action-desc{font-size:12px;color:rgba(255,255,255,.85)}
 
-                -webkit-user-select: none;  /* Chrome all / Safari all */
-                -moz-user-select: none;     /* Firefox all */
-                -ms-user-select: none;      /* IE 10+ */
-            }
-            button {
-                font-size:20px;
-                width:100%;
-                height:40px;
-            }
-            textarea, .ta_H100 {
-                font-size:20px;
-                width:90%;
-                height:32px;
-            }
-            .ta_H100, .ta_H100_IJ {
-                font-size:16px;
-                height:100px;
-            }
-            .ta_H100_IJ {
-                font-family: 'IchigoJam-1.2';
-                font-size:16px;
-                height:100px;
-            }
-           .btn_a, .btn_bg, .btn_br, .btn_c {
-                font-size:20px;
-                font-family: 'IchigoJam-1.2';
-                width: 60px;
-                height: 60px;
-                background: #FFF;
-                background: -moz-linear-gradient(top,#FFF 0%,#DDD);
-                background: -webkit-gradient(linear, left top, left bottom, from(#FFF), to(#DDD));
-                border: 1px solid #2a82a3;
-                border-radius: 70px;
-                -moz-border-radius: 70px;
-                -webkit-border-radius: 70px;
-                color: #2a82a3;
-                display: block;
-                text-align: center;
-                transition: background-color 0.5s ease-in;
-                -webkit-transition: background-color 0.5s ease-in;
-            }
-            .btn_bg, .btn_br {
-                font-size:18px;
-                width: 60px;
-                height: 60px;
-                color: #00AA00;
-            }
-            .btn_br {
-                color: #DD0000;
-            }
-            .btn_c {
-                font-size:14px;
-                width: 120px;
-                height: 40px;
-                color: #666666;
-            }
-            .gyo200 {line-height: 200%;}
-        </style>
-        <script>
-            function jump(url) {
-                location.href=url;
-            }
-            function led(n) {
-                var url="/ijcmd/LED"+n
-                var xhr = new XMLHttpRequest();
-                xhr.open("GET", url, true);
-                xhr.send();
-                //console.log(n);
-            }
-            function sendKey(bt){
-                var code=bt.value.charCodeAt(0);//.toString(16);
-                var url="/ijkey/"+code;
-                var xhr = new XMLHttpRequest();
-                xhr.open("GET", url, true);
-                xhr.send();
-                console.log(code+" ("+code.toString(16).toUpperCase()+")");
-                //document.getElementById("result").textContent=code+" ("+code.toString(16).toUpperCase()+")";
-            }
-            
-            function sendIJCmd(ijc) {
-                var cmd = document.getElementById(ijc).value;
-                var url="/ijcmd/"+cmd.replace(/(\r\n|\n|\r)/g, "<br />");
-                var xhr = new XMLHttpRequest();
-                xhr.open("GET", url, true);
-                xhr.send();
-                //console.log(n);
-            }
-            function sendMJCmd(typ,mjc){
-                var cmd = document.getElementById(mjc).value;
-                var url=typ+cmd
-                var xhr = new XMLHttpRequest();
-                xhr.open("GET", url, true);
-                xhr.send();
-                //alert("値は「" + url + "」です");
-            }
-            function sendCmd(cmd){
-                //cmd = document.getElementById(mjc).value;
-                var url=cmd.replace(/(\r\n|\n|\r)/g, "<br />");
-                var xhr = new XMLHttpRequest();
-                xhr.open("GET", url, true);
-                xhr.send();
-                //alert("値は「" + url + "」です");
-            }
-            function clearTextArea(ef) {
-	           document.getElementById(ef).value="";
-            }
-        </script>
-    </head>
-    <body>
+.card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:#cbd5e1;border-bottom:1px solid #1f2937;padding-bottom:6px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:580px){.grid-2{grid-template-columns:1fr}}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap}
+button{background:#1e293b;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;-webkit-user-select:none;user-select:none;flex:1}
+button:active{transform:translateY(1px);background:#334155}
+button.primary{background:#2563eb;border-color:#3b82f6;color:#fff}
+button.on{background:#15803d;border-color:#22c55e;color:#fff}
+button.off{background:#7f1d1d;border-color:#ef4444;color:#fff}
+
+.pad-wrap{display:flex;align-items:center;justify-content:space-around;gap:14px;flex-wrap:wrap;padding:6px 0}
+.dpad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:4px;align-items:center;justify-items:center}
+.dpad button{width:48px;height:48px;padding:0;border-radius:50%;font-size:16px;background:#1e293b;border:1px solid #38bdf8;color:#7dd3fc}
+.act-pad{display:flex;flex-direction:column;gap:8px;min-width:140px}
+.act-row{display:flex;gap:8px}
+.act-row button{padding:12px;border-radius:10px}
+
+textarea{width:100%;min-height:66px;background:#090d16;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:8px 10px;font-family:monospace;font-size:13px;resize:vertical}
+textarea.sm{min-height:40px}
+.cmd-box{display:flex;flex-direction:column;gap:6px}
+.cmd-actions{display:flex;gap:6px}
+
+details{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-size:13px;font-weight:700;color:#94a3b8;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:10px;color:#e2e8f0;border-bottom:1px solid #1f2937;padding-bottom:6px}
+.sub-section{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{font-size:12px;color:#60a5fa;text-decoration:none;background:#1e293b;border:1px solid #334155;padding:5px 10px;border-radius:999px}
+.links a:hover{border-color:#60a5fa}
+.toast{position:fixed;bottom:14px;right:14px;background:#1e293b;color:#6ee7a8;border:1px solid #22c55e;border-radius:8px;padding:7px 12px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="logo">MJ</div>
         <div>
-            <p>IchigoJam Keyboard</p>
-            <table border=0 width=100%>
-                <tr>
-                    <td><button onclick="jump('ijkbs.html')">S</button></td>
-                    <td><button onclick="jump('ijkb.html')">M</button></td>
-                    <td><button onclick="jump('ijkbl.html')">L</button></td>
-                    <td><button onclick="jump('ijkbl2.html')">LL</button></td>
-                </tr>
-            </table> 
+          <h1>MicJack</h1>
+          <p>Wireless IoT &amp; Terminal Interface for IchigoJam</p>
         </div>
-        <div><p></p><hr><p></p></div>
-        <div>
-        <p></p>
-            <center>
-                <table border=0>
-                <tr>
-                    <td>Input:</td>
-                    <td><button value="UART" onclick="sendCmd('/mjcmd/MJ UART')">UART</button></td>
-                    <td><button value="KBD" onclick="sendCmd('/mjcmd/MJ KBD')">KBD</button></td>
-                    <td><button value="KBD" onclick="sendCmd('/mjcmd/MJ IJKBD')">IJKBD</button></td>
-                </tr>            
-                </table>
-            </center>
+      </div>
+      <span class="badge">ESP32 / M5Stack</span>
+    </div>
+    <div class="main-actions">
+      <a class="action-card action-term" href="term.html">
+        <span class="action-title">🖥 Web Terminal</span>
+        <span class="action-desc">モニター不要・32×24画面・英数/カナ/キャラ入力・SD読込</span>
+      </a>
+      <a class="action-card action-kbd" href="keyboard.html">
+        <span class="action-title">⌨ Web Keyboard</span>
+        <span class="action-desc">スマホ向けフルキーボード・カタカナ/絵文字パッド</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><span>💡 LED コントロール</span></div>
+      <div class="btn-row">
+        <button class="on" onclick="led('1')">LED ON</button>
+        <button class="off" onclick="led('0')">LED OFF</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span>🔌 Input モード切替</span></div>
+      <div class="btn-row">
+        <button onclick="sendCmd('/mjcmd/MJ UART')">UART</button>
+        <button onclick="sendCmd('/mjcmd/MJ KBD')">KBD</button>
+        <button onclick="sendCmd('/mjcmd/MJ IJKBD')">IJKBD</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span>🎮 クイックコントローラー</span></div>
+    <div class="pad-wrap">
+      <div class="dpad">
+        <div></div>
+        <button value="30" onclick="sendKeyCode(30)">↑</button>
+        <div></div>
+        <button value="28" onclick="sendKeyCode(28)">←</button>
+        <div></div>
+        <button value="29" onclick="sendKeyCode(29)">→</button>
+        <div></div>
+        <button value="31" onclick="sendKeyCode(31)">↓</button>
+        <div></div>
+      </div>
+      <div class="act-pad">
+        <div class="act-row">
+          <button class="off" onclick="sendKeyCode(27)">ESC</button>
+          <button class="on" onclick="sendKeyCode(10)">↵ Enter</button>
         </div>
-        <div><p></p><hr><p></p></div>
-        <div>
-            <p></p>
-            <p>IchigoJam Command</p>
-            <table border=0 width=100%>
-                <tr>
-                    <td align="center" valign="middle">
-                        <textarea class="ta_H100_IJ" id="IJCmdDATA" cols="60" rows="1"></textarea>
-                    </td>
-                    <td width=25% align="center" valign="top">
-                        <button onclick="clearTextArea('IJCmdDATA')">Clear</button>
-                        <p></p>
-                        <button onclick="sendIJCmd('IJCmdDATA')">SEND</button>
-                        
-                    </td>
-                </tr>
-            </table>
-            <hr>
-            <p>MixJuice/MicJack Command</p>
-            <table border=0 width=100%>
-                <tr>
-                    <td align="center" valign="middle">
-                        <textarea id="MJCmdDATA" cols="60" rows="1"></textarea>
-                    </td>
-                    <td width=25% align="center" valign="middle">
-                        <button onclick="sendMJCmd('/mjcmd/MJ ','MJCmdDATA')">SEND</button>
-                    </td>
-                </tr>
-            </table>
+        <button onclick="sendKeyCode(32)">SPACE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><span>📝 IchigoJam Command</span></div>
+      <div class="cmd-box">
+        <textarea id="IJCmdDATA" placeholder="例: 10 LED 1:WAIT 30:LED 0&#10;RUN"></textarea>
+        <div class="cmd-actions">
+          <button onclick="clearTextArea('IJCmdDATA')">Clear</button>
+          <button class="primary" onclick="sendIJCmd('IJCmdDATA')">SEND</button>
         </div>
-        <div><p></p><hr><p></p></div>
-        <div>
-            <span style="line-height:200%"> </span><br> 
-            <table border=0 width=100%>
-               <tr>
-                    <td align="right" rowspan=3>
-                    <button class="btn_a" value='&#28' onClick='sendKey(this)'>Ǡ</button>
-                    </td>
-                    <td align="center" rowspan=3>
-                    <button class="btn_a" value='&#30' onClick='sendKey(this)'>Ǣ</button>
-                        <p> </p>
-                    <button class="btn_a" value='&#31' onClick='sendKey(this)'>ǣ</button>
-                    </td>
-                    <td align="left" rowspan=3>
-                        <button class="btn_a" value='&#29' onClick='sendKey(this)'>ǡ</button>
-                    </td>
-                    <td align="center" valign="middle">
-                        <p></p>
-                    </td>
-                    <td align="center" valign="middle">
-                        <p></p>
-                    </td>
-                </tr>
-                <tr>
-                    <td align="center" valign="middle">
-                    <button class="btn_br" value='&#27' onClick='sendKey(this)'>č</button>
-                    </td>
-                    <td align="center" valign="middle">
-                    <button class="btn_bg" value='&#10' onClick='sendKey(this)'>Ċ</button>
-                    </td>
-                </tr>
-                <tr>
-                    <td align="center" colspan="2">
-                    <button class="btn_c" value='&#32' onClick='sendKey(this)'>space</button>
-                    </td>
-                </tr>
-            </table>            
-            <span style="line-height:200%"> </span><br> 
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span>🌐 MicJack Command (MJ ...)</span></div>
+      <div class="cmd-box">
+        <textarea id="MJCmdDATA" placeholder="例: GKP 2249 / GSP / NTP / VER"></textarea>
+        <div class="cmd-actions">
+          <button onclick="clearTextArea('MJCmdDATA')">Clear</button>
+          <button class="primary" onclick="sendMJCmd('/mjcmd/MJ ','MJCmdDATA')">SEND</button>
         </div>
-        <div><p></p><hr><p></p></div>
-        <div>
-            <p>Get Quest journey from kidspod</p>
-            <table border=0 width=100%>
-                <tr>
-                    <td align="center" valign="middle">
-                        <textarea id="QgkpData" cols="60" rows="1"></textarea>
-                    </td>
-                    <td width=25% align="center" valign="middle">
-                        <button onclick="sendMJCmd('/qgkp/MJ QGKP ','QgkpData')">GET</button>
-                    </td>
-                </tr>
-            </table>
-            <hr>
-            <p>Post Quest journey to kidspod</p>
-            <table border=0 width=100%>
-                <tr>
-                    <td align="center" valign="middle">
-                        <textarea id="QpkpData" cols="60" rows="1"></textarea>
-                    </td>
-                    <td width=25% align="center" valign="middle">
-                        <button onclick="sendMJCmd('/qpkp/MJ QPKP ','QpkpData')">POST</button>
-                    </td>
-                </tr>
-            </table>
-            <hr>
-            <p>Send Quest hex journey to IchigonQuest</p>
-            <table border=0 width=100%>
-                <tr>
-                    <td align="center" valign="middle">
-                        <textarea class="ta_H100" id="QsendData" cols="60" rows="1"></textarea>
-                    </td>
-                    <td width=25% align="center" valign="top">
-                        <button onclick="clearTextArea('QsendData')">Clear</button>
-                        <p></p>
-                        <button onclick="sendMJCmd('/qsend/MJ QSEND ','QsendData')">SEND</button>
-                    </td>
-                </tr>
-            </table>
+      </div>
+    </div>
+  </div>
+
+  <details>
+    <summary><span>⌨ 従来のキーボード &amp; IchigoLatte / IchigonQuest ツール</span><span>▼</span></summary>
+    <div class="sub-section">
+      <div style="font-size:12px;color:#94a3b8;font-weight:600;">IchigoJam Classic Keyboard</div>
+      <div class="btn-row">
+        <button onclick="jump('ijkbs.html')">S</button>
+        <button onclick="jump('ijkb.html')">M</button>
+        <button onclick="jump('ijkbl.html')">L</button>
+        <button onclick="jump('ijkbl2.html')">LL</button>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;font-weight:600;margin-top:4px;">IchigoLatte Keyboard</div>
+      <div class="btn-row">
+        <button onclick="jump('ilkbs.html')">S</button>
+        <button onclick="jump('ilkb.html')">M</button>
+        <button onclick="jump('ilkbl.html')">L</button>
+        <button onclick="jump('ilkbl2.html')">LL</button>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;font-weight:600;margin-top:4px;">IchigonQuest</div>
+      <button onclick="jump('quest.html')">Quest Controller</button>
+      <div class="cmd-box">
+        <textarea class="sm" id="QgkpData" placeholder="Kidspod ID (QGKP)"></textarea>
+        <button onclick="sendMJCmd('/qgkp/MJ QGKP ','QgkpData')">GET Quest (QGKP)</button>
+      </div>
+      <div class="cmd-box">
+        <textarea class="sm" id="QpkpData" placeholder="Kidspod ID (QPKP)"></textarea>
+        <button onclick="sendMJCmd('/qpkp/MJ QPKP ','QpkpData')">POST Quest (QPKP)</button>
+      </div>
+      <div class="cmd-box">
+        <textarea class="sm" id="QsendData" placeholder="Quest Hex Data (QSEND)"></textarea>
+        <div class="cmd-actions">
+          <button onclick="clearTextArea('QsendData')">Clear</button>
+          <button onclick="sendMJCmd('/qsend/MJ QSEND ','QsendData')">SEND Quest (QSEND)</button>
         </div>
-        <div><p></p><hr><p></p></div>
-        <button onclick="jump('quest.html')">Controller</button>
-        <div><p></p><hr><p></p></div>
-        <div>
-            <p></p>
-           
-            <table border=0 width=100%>
-                <tr>
-                    <td><button onclick="led('1')">LED ON</button></td>
-                    <td><button onclick="led('0')">LED OFF</button></td>
-                </tr>
-            </table>                    
-        </div>
-        <div><p></p><hr><p></p></div>
-        <div>
-            <p>IchigoLatte Keyboard</p>
-            <table border=0 width=100%>
-                <tr>
-                    <td><button onclick="jump('ilkbs.html')">S</button></td>
-                    <td><button onclick="jump('ilkb.html')">M</button></td>
-                    <td><button onclick="jump('ilkbl.html')">L</button></td>
-                    <td><button onclick="jump('ilkbl2.html')">LL</button></td>
-                </tr>
-            </table>
-        </div>
-        <div><p></p><hr><p></p></div>
-        <div>
-            <p></p>
-            <p>LINK</p>
-            <table border=0 width=100%>
-                <tr valign=top>
-                    <td>
-                        <a href='http://ichigojam.net/'>IchigoJam</a><br />
-                        <a href='http://ichigolatte.shizentai.jp'>IchigoLatte</a><br />
-                        <a href='http://ichigonquest.shizentai.jp'>IchigonQuest</a><br />
-                        <a href='http://mixjuice.shizentai.jp/'>MixJuice</a><br />
-                    </td>
-                    <td>
-                        <a href='http://kidspod.club/'>Kidspod</a><br />
-                    </td>
-                    <td>
-                        <a href='http://ijutilities.micutil.com/'>IJUtilities</a><br />
-                    </td>
-                </tr>
-            </table>
-        </div>
-        <div>
-            <p></p><hr><p></p>
-            MIT License MicJack @micutil.com
-        </div>
-        
-    </body>
+      </div>
+    </div>
+  </details>
+
+  <div class="card">
+    <div class="card-head"><span>🔗 Links</span></div>
+    <div class="links">
+      <a href="http://ichigojam.net/" target="_blank">IchigoJam</a>
+      <a href="http://ichigolatte.shizentai.jp" target="_blank">IchigoLatte</a>
+      <a href="http://ichigonquest.shizentai.jp" target="_blank">IchigonQuest</a>
+      <a href="http://mixjuice.shizentai.jp/" target="_blank">MixJuice</a>
+      <a href="http://kidspod.club/" target="_blank">Kidspod</a>
+      <a href="http://ijutilities.micutil.com/" target="_blank">IJUtilities</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast">Sent!</div>
+
+<script>
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg || 'Sent!';
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 1200);
+}
+function jump(url) { location.href = url; }
+function sendRaw(url, label) {
+  fetch(url, { cache: 'no-store' }).then(() => showToast(label || 'Sent!')).catch(() => showToast('Error'));
+}
+function led(n) { sendRaw('/ijcmd/LED' + n, n === '1' ? 'LED ON' : 'LED OFF'); }
+function sendKeyCode(code) { sendRaw('/ijkey/' + code, 'Key ' + code); }
+function sendIJCmd(ijc) {
+  const cmd = document.getElementById(ijc).value;
+  sendRaw('/ijcmd/' + cmd.replace(/(\r\n|\n|\r)/g, '<br />'), 'IchigoJam Sent');
+}
+function sendMJCmd(typ, mjc) {
+  const cmd = document.getElementById(mjc).value;
+  sendRaw(typ + cmd, 'MicJack Sent');
+}
+function sendCmd(cmd) {
+  sendRaw(cmd.replace(/(\r\n|\n|\r)/g, '<br />'), cmd);
+}
+function clearTextArea(ef) { document.getElementById(ef).value = ''; }
+</script>
+</body>
 </html>
