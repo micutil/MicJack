@@ -121,6 +121,16 @@ static bool g_tcp_mode = false;
 // WebServer (MJ SVR)
 static WebServer* g_web_svr = nullptr;
 
+// Web Terminal Ring Buffer
+#define TERM_RX_SIZE 2048
+static uint8_t g_term_rx_buf[TERM_RX_SIZE];
+static volatile uint16_t g_term_rx_w = 0;
+
+static inline void term_rx_push(uint8_t b) {
+  g_term_rx_buf[g_term_rx_w] = b;
+  g_term_rx_w = (g_term_rx_w + 1) % TERM_RX_SIZE;
+}
+
 // Tello drone state
 static WiFiUDP g_tello_udp;
 static bool g_tello_init = false;
@@ -134,6 +144,7 @@ static void mj_reply_raw(const char* s) {
   if (!s) return;
   while (*s) {
     char c = *s++;
+    term_rx_push((uint8_t)c);
     ij_push_key((unsigned char)c);
     if (c == '\n' && g_mj_spw_line > 0) delay(g_mj_spw_line);
     else if (g_mj_spw_char > 0) delay(g_mj_spw_char);
@@ -142,12 +153,15 @@ static void mj_reply_raw(const char* s) {
 
 static void mj_reply_line(const char* s) {
   mj_reply_raw(s);
+  term_rx_push('\n');
   ij_push_key('\n');
 }
 
 static void mj_reply_comment(const String& s) {
+  term_rx_push('\'');
   ij_push_key('\'');
   mj_reply_raw(s.c_str());
+  term_rx_push('\n');
   ij_push_key('\n');
 }
 
@@ -747,11 +761,107 @@ static void mj_start_web_server(bool silent = false) {
         mj_reply_line(q.c_str());
         g_web_svr->send(200, "text/plain", "OK: " + q);
       } else {
-        g_web_svr->send_P(200, "text/html", kWebKbdHtml);
+        g_web_svr->send_P(200, "text/html", (const char*)kIndexHtml, kIndexHtmlLen);
       }
     });
     g_web_svr->on("/index.html", []() {
-      g_web_svr->send_P(200, "text/html", kWebKbdHtml);
+      g_web_svr->send_P(200, "text/html", (const char*)kIndexHtml, kIndexHtmlLen);
+    });
+    g_web_svr->on("/term", []() {
+      g_web_svr->send_P(200, "text/html", (const char*)kTermHtml, kTermHtmlLen);
+    });
+    g_web_svr->on("/term.html", []() {
+      g_web_svr->send_P(200, "text/html", (const char*)kTermHtml, kTermHtmlLen);
+    });
+    g_web_svr->on("/keyboard.html", []() {
+      g_web_svr->send_P(200, "text/html", (const char*)kKeyboardHtml, kKeyboardHtmlLen);
+    });
+    g_web_svr->on("/term/poll", []() {
+      uint16_t r = 0;
+      if (g_web_svr->hasArg("r")) r = (uint16_t)(g_web_svr->arg("r").toInt() % TERM_RX_SIZE);
+      uint16_t w = g_term_rx_w;
+      uint16_t avail = (w + TERM_RX_SIZE - r) % TERM_RX_SIZE;
+      if (avail > 512) avail = 512;
+      String hexOut;
+      hexOut.reserve(avail * 2);
+      const char hx[] = "0123456789ABCDEF";
+      uint16_t pos = r;
+      for (uint16_t i = 0; i < avail; i++) {
+        uint8_t b = g_term_rx_buf[pos];
+        hexOut += hx[b >> 4];
+        hexOut += hx[b & 0x0F];
+        pos = (pos + 1) % TERM_RX_SIZE;
+      }
+      static uint8_t s_term_hb = 0;
+      s_term_hb++;
+      String json = "{\"ok\":1,\"w\":" + String(pos) + ",\"hb\":" + String(s_term_hb) + ",\"hex\":\"" + hexOut + "\"}";
+      g_web_svr->sendHeader("Cache-Control", "no-store");
+      g_web_svr->send(200, "application/json", json);
+    });
+    g_web_svr->on("/term/send", []() {
+      String h = g_web_svr->arg("h");
+      int n = h.length();
+      for (int i = 0; i + 1 < n; i += 2) {
+        auto hv = [](char c) -> int {
+          if (c >= '0' && c <= '9') return c - '0';
+          if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+          if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+          return -1;
+        };
+        int v1 = hv(h[i]), v2 = hv(h[i + 1]);
+        if (v1 >= 0 && v2 >= 0) {
+          uint8_t b = (uint8_t)((v1 << 4) | v2);
+          Serial1.write(b);
+          if (b == '\n' || b == '\r') {
+            unsigned long t0 = millis();
+            while (millis() - t0 < 15) {
+              while (Serial1.available()) ij_micjack_feed_byte((uint8_t)Serial1.read());
+              delay(1);
+            }
+          } else {
+            delayMicroseconds(200);
+          }
+        }
+      }
+      g_web_svr->sendHeader("Cache-Control", "no-store");
+      g_web_svr->send(200, "application/json", "{\"ok\":1}");
+    });
+    g_web_svr->on("/term/files", []() {
+      ensure_spiffs();
+      if (g_web_svr->hasArg("get")) {
+        String name = g_web_svr->arg("get");
+        name.replace("..", "");
+        name.replace("\\", "/");
+        if (!name.startsWith("/")) name = "/" + name;
+        if (!SPIFFS.exists(name)) {
+          g_web_svr->send(404, "text/plain", "Not Found");
+          return;
+        }
+        File f = SPIFFS.open(name, "r");
+        g_web_svr->streamFile(f, "text/plain");
+        f.close();
+        return;
+      }
+      String json = "{\"ok\":1,\"files\":[";
+      bool first = true;
+      File root = SPIFFS.open("/");
+      if (root && root.isDirectory()) {
+        File entry = root.openNextFile();
+        while (entry) {
+          if (!entry.isDirectory()) {
+            String nm = String(entry.name());
+            int slash = nm.lastIndexOf('/');
+            if (slash >= 0) nm = nm.substring(slash + 1);
+            if (!first) json += ",";
+            json += "\"" + nm + "\"";
+            first = false;
+          }
+          entry = root.openNextFile();
+        }
+      }
+      json += "]}";
+      g_web_svr->sendHeader("Cache-Control", "no-store");
+      g_web_svr->send(200, "application/json", json);
     });
     g_web_svr->on("/ijkbl.html", []() {
       g_web_svr->send_P(200, "text/html", (const char*)kIjkblHtml, kIjkblHtmlLen);
@@ -777,13 +887,8 @@ static void mj_start_web_server(bool silent = false) {
       g_web_svr->send(200, "text/plain", "OK");
     });
     g_web_svr->on("/font.bin", []() {
-      const uint8_t* f = ij_get_font_rom();
-      if (!f) {
-        g_web_svr->send(404, "text/plain", "NO FONT");
-        return;
-      }
       g_web_svr->sendHeader("Cache-Control", "public, max-age=86400");
-      g_web_svr->send_P(200, "application/octet-stream", (const char*)f, 2048);
+      g_web_svr->send_P(200, "application/octet-stream", (const char*)kFontBin, kFontBinLen);
     });
     g_web_svr->on("/frame.bin", []() {
       const uint8_t* v = ij_get_vram();
@@ -1692,12 +1797,14 @@ void ij_micjack_init(void) {
     g_mj_prefs.end();
     if (ssid.length() > 0) {
       WiFi.mode(WIFI_STA);
+      WiFi.setSleep(false);
       WiFi.setAutoReconnect(true);
       WiFi.begin(ssid.c_str(), pwd.c_str());
       g_auto_sta_pending = true;
       g_auto_sta_start_ms = millis();
     } else {
       WiFi.mode(WIFI_STA);
+      WiFi.setSleep(false);
       WiFi.setAutoReconnect(false);
     }
   }
@@ -1873,6 +1980,7 @@ void ij_micjack_get_qr_info(bool* is_ap, char* ap_ssid, int ssid_len, char* url,
 }
 
 void ij_micjack_feed_byte(uint8_t b) {
+  term_rx_push(b);
   if (b == '\r' || b == '\n') {
     if (g_mj_pos > 0) {
       g_mj_line[g_mj_pos] = '\0';

@@ -192,8 +192,9 @@ class IJBLEClientCallbacks : public NimBLEClientCallbacks {
     (void)pclient;
     g_bt_connected = true;
   }
-  void onDisconnect(NimBLEClient* pclient) override {
+  void onDisconnect(NimBLEClient* pclient, int reason) override {
     (void)pclient;
+    (void)reason;
     g_bt_connected = false;
     memset(g_prev_keys, 0, sizeof(g_prev_keys));
     g_repeat_ij_key = 0;
@@ -211,7 +212,7 @@ static bool ensure_ble_init(void) {
     return false;
   }
   NimBLEDevice::init("IchigoJam-M5");
-  if (!NimBLEDevice::getInitialized()) {
+  if (!NimBLEDevice::isInitialized()) {
     reply_comment("ERR: BLE INIT FAIL (free=" + String(ESP.getFreeHeap()) + ")");
     return false;
   }
@@ -259,14 +260,12 @@ static bool ble_connect_addr(const String& addrStr, uint8_t addrType, bool silen
   }
 
   int subscribed = 0;
-  auto* pVec = pHidSvc->getCharacteristics(true);
-  if (pVec) {
-    for (auto* pChr : *pVec) {
-      if (!pChr) continue;
-      if (pChr->canNotify()) {
-        if (pChr->subscribe(true, hid_notify_cb, true)) {
-          subscribed++;
-        }
+  const std::vector<NimBLERemoteCharacteristic*>& vec = pHidSvc->getCharacteristics(true);
+  for (auto* pChr : vec) {
+    if (!pChr) continue;
+    if (pChr->canNotify()) {
+      if (pChr->subscribe(true, hid_notify_cb, true)) {
+        subscribed++;
       }
     }
   }
@@ -301,12 +300,14 @@ static void ble_do_scan(void) {
   pScan->setActiveScan(true);
   pScan->setInterval(160);
   pScan->setWindow(80);
-  NimBLEScanResults res = pScan->start(4, false);
+  NimBLEScanResults res = pScan->getResults(4000, false);
 
   g_scan_count = 0;
   int total = res.getCount();
   for (int i = 0; i < total && g_scan_count < kMaxScan; i++) {
-    NimBLEAdvertisedDevice dev = res.getDevice(i);
+    const NimBLEAdvertisedDevice* pDev = res.getDevice(i);
+    if (!pDev) continue;
+    const NimBLEAdvertisedDevice& dev = *pDev;
     bool is_hid = (dev.haveServiceUUID() && dev.isAdvertisingService(NimBLEUUID((uint16_t)0x1812))) ||
                   (dev.haveAppearance() && dev.getAppearance() == 961);
     String name = dev.haveName() ? String(dev.getName().c_str()) : String("");
