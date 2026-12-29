@@ -129,8 +129,9 @@ IchigoJam BASIC のプログラムや Web データを取得・送信します�
 
 | コマンド | 説明 |
 |---|---|
-| `MJ SVR` / `MJ SERVER` | Web サーバーを起動（`http://micjack.local/` または IP アドレスでアクセス可能）。PC キーボード直入力、スマホ仮想キーボード `/ijkbl.html` に対応 |
+| `MJ SVR` / `MJ SERVER` | Web サーバーを起動（`http://micjack.local/` または IP アドレスでアクセス可能）。Web ターミナル `/term.html`、カナ/キャラ対応 Web キーボード `/keyboard.html`、従来仮想キーボード `/ijkbl.html` に対応 |
 | `MJ SVR STOP` / `MJ SERVER STOP` | Web サーバーを停止 |
+| `MJ I2C` / `MJ I2C SCAN` | （ESP32 版）I2C バス上の接続デバイスアドレスをスキャンして一覧表示 |
 | `MJ KBD` / `MJ IJKBD` | キー入力の送信先を PS/2 信号線（`KBD1`/`KBD2`）モードに切り替え（NVS 保存）。`IJKBD` は `RESET` 送信も実施 |
 | `MJ UART` | キー入力の送信先を UART（標準）モードに戻す（NVS 保存） |
 | `MJ VOL [0..100]` | （オーディオ対応機種）音量設定・取得 |
