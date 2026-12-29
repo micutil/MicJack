@@ -48,8 +48,15 @@
 
 <img src="image/ESP32.jpg" height="200">  <img src="image/M5Stack.jpg" height ="200"> <img src="image/m5atom.jpg" height="200"> **M5Atom**<br/>
 <img src="image/M5StickC.jpg" height ="120"> **M5StickC** <img src="image/m5stickcplus.jpg" height ="180"> **M5StickC plus**<br/>
-<img src="image/Kbd.jpg" height ="300"><br/>
-**文字の入力は、スマホのバーチャルキーボードや, [M5StackのCardKB](https://www.switch-science.com/catalog/5689/),または [M5CardKB for MJ](https://github.com/micutil/M5CardKB_for_MJ)で入力することもできます**<br/>
+#### Web UI（トップページ / Web ターミナル / Web キーボード）
+<table>
+  <tr>
+    <td align="center"><img src="image/MicJacktop.png" width="240" alt="MicJack トップページ" /><br/><b>トップページ (<code>/</code>)</b></td>
+    <td align="center"><img src="image/MicJackWebTerm.png" width="240" alt="MicJack Web ターミナル" /><br/><b>Web ターミナル (<code>/term.html</code>)</b></td>
+    <td align="center"><img src="image/MicJackWebKB.png" width="240" alt="MicJack Web キーボード" /><br/><b>Web キーボード (<code>/keyboard.html</code>)</b></td>
+  </tr>
+</table>
+**文字の入力は、スマホの Web ターミナル・Web キーボードや、[M5StackのCardKB](https://www.switch-science.com/catalog/5689/)、または [M5CardKB for MJ](https://github.com/micutil/M5CardKB_for_MJ) で入力することもできます**<br/>
 <br/>
 
 #### [TELLOについて]
