@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="image/micjack-logo-v5/lockup-horizontal/micjack-lockup-1024.png" alt="MicJack" width="520" />
+</p>
+
 # MicJack (マイク・ジャック) 
 
 **MIT License** ([LICENSE](LICENSE)) — Copyright (c) Michio Ono (Micono Utilities)
